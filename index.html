@@ -158,14 +158,14 @@
     <section id="viewQuiz">
       <div class="card">
         <h2>Identification du participant</h2>
-        <p class="muted">Renseigne ton prénom et ta classe avant de commencer.</p>
+        <p class="muted">Renseigne ton prénom/nom et ta classe avant de commencer.</p>
         <div class="identity-grid">
           <label class="field">
-            Prénom
+            Nom (ex: William)
             <input type="text" id="studentName" placeholder="William" required />
           </label>
           <label class="field">
-            Classe
+            Classe (ex: 6G1)
             <input type="text" id="studentClass" placeholder="6G1" required />
           </label>
         </div>
@@ -220,7 +220,8 @@
   </main>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzh3CK-Ih3DWbC_yiB0fQHHukwgSTm6aWIRTrFx-Zny0iKvswQdV-PPSjJDBUK6chsEaQ/exec";
+    // Remplace par l'URL Web App de ton déploiement Google Apps Script
+    const APPS_SCRIPT_URL = "COLLE_ICI_L_URL_DE_TON_WEB_APP_APPS_SCRIPT";
     const PROF_PASSWORD = "prof2026";
     const STORAGE_KEY = "cuve_ondes_submitted_v1";
 
@@ -469,7 +470,7 @@
         return;
       }
       if (!name || !cls) {
-        statusEl.textContent = "Merci d'indiquer ton prénom et ta classe.";
+        statusEl.textContent = "Merci d'indiquer ton nom et ta classe.";
         return;
       }
       if (correctedSections.size < SECTIONS.length) {
