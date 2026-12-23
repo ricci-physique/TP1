@@ -35,7 +35,7 @@
       z-index: 20;
     }
     .header-inner {
-      max-width: 960px;
+      max-width: 1020px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -55,7 +55,7 @@
       font-weight: 600;
     }
     .tab-btn.active { background: var(--primary); border-color: var(--primary); }
-    main { max-width: 960px; margin: 1.5rem auto 4rem; padding: 0 1rem; }
+    main { max-width: 1020px; margin: 1.5rem auto 4rem; padding: 0 1rem; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -68,6 +68,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 1rem;
+      align-items: end;
     }
     label.field { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; font-size: 0.92rem; }
     input[type="text"], input[type="password"] {
@@ -92,10 +93,7 @@
       height: 100%;
       border: 0;
     }
-    .question {
-      border-top: 1px solid var(--border);
-      padding: 1rem 0;
-    }
+    .question { border-top: 1px solid var(--border); padding: 1rem 0; }
     .question p { margin: 0 0 0.5rem; font-weight: 600; }
     .option {
       display: flex;
@@ -123,6 +121,15 @@
       font-weight: 600;
       cursor: pointer;
     }
+    button.secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: 0;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
     button.primary:hover:not(:disabled) { background: var(--primary-hover); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .badge {
@@ -136,8 +143,10 @@
     .submit-box { text-align: center; }
     .status-msg { margin-top: 0.75rem; font-weight: 600; }
     table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.94rem; }
-    th, td { border: 1px solid var(--border); padding: 0.6rem 0.75rem; text-align: left; }
+    th, td { border: 1px solid var(--border); padding: 0.65rem 0.75rem; text-align: left; vertical-align: middle; }
     th { background: #f1f5f9; }
+    .progress-wrap { display: flex; align-items: center; gap: 0.6rem; min-width: 170px; }
+    .progress-wrap input[type="range"] { width: 120px; accent-color: var(--primary); pointer-events: none; }
     .hidden { display: none; }
     .muted { color: var(--muted); font-size: 0.9rem; }
   </style>
@@ -158,27 +167,29 @@
     <section id="viewQuiz">
       <div class="card">
         <h2>Identification du participant</h2>
-        <p class="muted">Renseigne ton prénom/nom et ta classe avant de commencer.</p>
+        <p class="muted">Renseigne ton prénom et ta classe puis clique sur <strong>Valider</strong> pour démarrer.</p>
         <div class="identity-grid">
           <label class="field">
-            Nom (ex: William)
-            <input type="text" id="studentName" placeholder="William" required />
+            Prénom
+            <input type="text" id="studentName" placeholder="Ex: William" required />
           </label>
           <label class="field">
-            Classe (ex: 6G1)
-            <input type="text" id="studentClass" placeholder="6G1" required />
+            Classe
+            <input type="text" id="studentClass" placeholder="Ex: 6G1" required />
           </label>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="primary" id="validateIdentityBtn" onclick="validateIdentity()">Valider</button>
+            <button class="secondary hidden" id="editIdentityBtn" onclick="unlockIdentity()">Modifier</button>
+          </div>
         </div>
-        <div id="alreadySubmittedBanner" class="status-msg hidden" style="color: var(--ok-text);">
-          Ce formulaire a déjà été envoyé sur cet appareil. Un seul envoi est autorisé.
-        </div>
+        <div id="identityStatus" class="status-msg"></div>
       </div>
 
       <div id="sectionsContainer"></div>
 
       <div class="card submit-box">
         <h2>Remise finale</h2>
-        <p class="muted">Corrige toutes les sections puis envoie ton score définitif (un seul envoi possible).</p>
+        <p class="muted">Corrige toutes les sections puis envoie ton score définitif (délai minimum : 1 minute entre deux remises).</p>
         <button class="primary" id="submitBtn" onclick="submitQuiz()">Envoyer mes réponses</button>
         <div id="submitStatus" class="status-msg"></div>
       </div>
@@ -206,9 +217,12 @@
             <table>
               <thead>
                 <tr>
-                  <th>Date de remise</th>
-                  <th>nom</th>
-                  <th>score</th>
+                  <th>Date</th>
+                  <th>Heure</th>
+                  <th>Prénom</th>
+                  <th>Classe</th>
+                  <th>Avancement</th>
+                  <th>Score</th>
                 </tr>
               </thead>
               <tbody id="dashboardBody"></tbody>
@@ -220,10 +234,10 @@
   </main>
 
   <script>
-    // Remplace par l'URL Web App de ton déploiement Google Apps Script
-    const APPS_SCRIPT_URL = "COLLE_ICI_L_URL_DE_TON_WEB_APP_APPS_SCRIPT";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxdgFAf2CwafaDDw9nt0rZeNrLtEK3usXRKxPpJ_Au_CACH20Q5Va_5FEkfivpBr4fy5Q/exec";
     const PROF_PASSWORD = "prof2026";
-    const STORAGE_KEY = "cuve_ondes_submitted_v1";
+    const COOLDOWN_MS = 60 * 1000;
+    const LAST_SUBMIT_KEY = "cuve_ondes_last_submit_v1";
 
     const SECTIONS = [
       {
@@ -383,6 +397,94 @@
     ];
 
     const correctedSections = new Set();
+    let identityValidated = false;
+    let sessionId = "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+
+    function computeProgressPct() {
+      return Math.round((correctedSections.size / SECTIONS.length) * 100);
+    }
+
+    function computeTotalScore() {
+      let total = 0;
+      let max = 0;
+      SECTIONS.forEach(sec => {
+        max += sec.questions.length;
+        sec.questions.forEach((qItem, qIdx) => {
+          const checked = document.querySelector(`input[name="${sec.id}-q${qIdx}"]:checked`);
+          if (checked && Number(checked.value) === qItem.answer) total++;
+        });
+      });
+      return `${total}/${max}`;
+    }
+
+    async function sendProgress(mode = "progress") {
+      if (!identityValidated) return false;
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const prenom = document.getElementById("studentName").value.trim();
+      const classe = document.getElementById("studentClass").value.trim();
+
+      const payload = {
+        action: mode,
+        sessionId,
+        date: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`,
+        heure: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+        prenom,
+        classe,
+        avancement: computeProgressPct(),
+        score: computeTotalScore(),
+        cooldownMs: COOLDOWN_MS
+      };
+
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return true;
+    }
+
+    async function validateIdentity() {
+      const prenom = document.getElementById("studentName").value.trim();
+      const classe = document.getElementById("studentClass").value.trim();
+      const statusEl = document.getElementById("identityStatus");
+      const btn = document.getElementById("validateIdentityBtn");
+
+      if (!prenom || !classe) {
+        statusEl.style.color = "var(--ko-text)";
+        statusEl.textContent = "Merci de renseigner ton prénom et ta classe.";
+        return;
+      }
+
+      identityValidated = true;
+      btn.disabled = true;
+      statusEl.style.color = "var(--muted)";
+      statusEl.textContent = "Enregistrement en cours...";
+
+      try {
+        await sendProgress("start");
+        document.getElementById("studentName").disabled = true;
+        document.getElementById("studentClass").disabled = true;
+        document.getElementById("editIdentityBtn").classList.remove("hidden");
+        statusEl.style.color = "var(--ok-text)";
+        statusEl.textContent = "Validé";
+      } catch (err) {
+        identityValidated = false;
+        btn.disabled = false;
+        statusEl.style.color = "var(--ko-text)";
+        statusEl.textContent = "Échec de l'envoi vers Google Sheets. Vérifie l'URL et le déploiement Apps Script.";
+      }
+    }
+
+    function unlockIdentity() {
+      identityValidated = false;
+      document.getElementById("studentName").disabled = false;
+      document.getElementById("studentClass").disabled = false;
+      document.getElementById("validateIdentityBtn").disabled = false;
+      document.getElementById("editIdentityBtn").classList.add("hidden");
+      document.getElementById("identityStatus").textContent = "";
+    }
 
     function renderSections() {
       const container = document.getElementById("sectionsContainer");
@@ -416,8 +518,13 @@
       `).join("");
     }
 
-    function correctSection(sectionId) {
+    async function correctSection(sectionId) {
+      if (!identityValidated) {
+        alert("Merci de renseigner ton prénom et ta classe puis de cliquer sur « Valider ».");
+        return;
+      }
       if (correctedSections.has(sectionId)) return;
+
       const sec = SECTIONS.find(s => s.id === sectionId);
       let secScore = 0;
 
@@ -439,38 +546,30 @@
       });
 
       correctedSections.add(sectionId);
-      const btn = document.getElementById(`btn-corriger-${sectionId}`);
-      btn.disabled = true;
+      document.getElementById(`btn-corriger-${sectionId}`).disabled = true;
       const badge = document.getElementById(`res-${sectionId}`);
-      badge.textContent = `Corrigée : ${secScore} / ${sec.questions.length}`;
+      badge.textContent = "Corrigé";
       badge.className = "badge ok";
+
+      try {
+        await sendProgress("progress");
+      } catch (err) {
+        console.error(err);
+      }
     }
 
-    function computeTotalScore() {
-      let total = 0;
-      let max = 0;
-      SECTIONS.forEach(sec => {
-        max += sec.questions.length;
-        sec.questions.forEach((qItem, qIdx) => {
-          const checked = document.querySelector(`input[name="${sec.id}-q${qIdx}"]:checked`);
-          if (checked && Number(checked.value) === qItem.answer) total++;
-        });
-      });
-      return `${total}/${max}`;
+    function getRemainingCooldownMs() {
+      const last = Number(localStorage.getItem(LAST_SUBMIT_KEY) || "0");
+      const elapsed = Date.now() - last;
+      return Math.max(0, COOLDOWN_MS - elapsed);
     }
 
     async function submitQuiz() {
       const submitBtn = document.getElementById("submitBtn");
       const statusEl = document.getElementById("submitStatus");
-      const name = document.getElementById("studentName").value.trim();
-      const cls = document.getElementById("studentClass").value.trim();
 
-      if (localStorage.getItem(STORAGE_KEY) === "1") {
-        statusEl.textContent = "Envoi refusé : ce formulaire a déjà été soumis.";
-        return;
-      }
-      if (!name || !cls) {
-        statusEl.textContent = "Merci d'indiquer ton nom et ta classe.";
+      if (!identityValidated) {
+        statusEl.textContent = "Merci de valider ton prénom et ta classe en haut de page.";
         return;
       }
       if (correctedSections.size < SECTIONS.length) {
@@ -478,25 +577,24 @@
         return;
       }
 
-      const payload = {
-        dateRemise: new Date().toLocaleString("fr-FR"),
-        nom: `${name} (${cls})`,
-        score: computeTotalScore()
-      };
+      const remaining = getRemainingCooldownMs();
+      if (remaining > 0) {
+        const secLeft = Math.ceil(remaining / 1000);
+        statusEl.textContent = `Délai minimum d'une minute : réessaie dans ${secLeft} s.`;
+        return;
+      }
 
       submitBtn.disabled = true;
       statusEl.textContent = "Envoi en cours...";
 
       try {
-        await fetch(APPS_SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        localStorage.setItem(STORAGE_KEY, "1");
-        document.getElementById("alreadySubmittedBanner").classList.remove("hidden");
-        statusEl.textContent = `Réponses envoyées ! Score : ${payload.score}`;
+        await sendProgress("final");
+        localStorage.setItem(LAST_SUBMIT_KEY, String(Date.now()));
+        const finalScore = computeTotalScore();
+        statusEl.textContent = `Réponses envoyées ! Score : ${finalScore}. Nouvelle remise possible dans 1 minute.`;
+
+        sessionId = "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        setTimeout(() => { submitBtn.disabled = false; }, COOLDOWN_MS);
       } catch (err) {
         submitBtn.disabled = false;
         statusEl.textContent = "Erreur lors de l'envoi. Vérifie l'URL Apps Script.";
@@ -509,6 +607,9 @@
       document.getElementById("viewDashboard").classList.toggle("hidden", isQuiz);
       document.getElementById("tabQuiz").classList.toggle("active", isQuiz);
       document.getElementById("tabDashboard").classList.toggle("active", !isQuiz);
+      if (!isQuiz && !document.getElementById("dashboardContent").classList.contains("hidden")) {
+        loadDashboard();
+      }
     }
 
     function unlockDashboard() {
@@ -524,6 +625,36 @@
       loadDashboard();
     }
 
+    function formatDateDDMMYYYY(val) {
+      if (!val) return "";
+      const str = String(val).trim();
+      const match = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (match) {
+        return `${match[1].padStart(2, "0")}/${match[2].padStart(2, "0")}/${match[3]}`;
+      }
+      const d = new Date(str);
+      if (!Number.isNaN(d.getTime())) {
+        const pad = n => String(n).padStart(2, "0");
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+      }
+      return str;
+    }
+
+    function formatTimeHHMM(val) {
+      if (!val) return "";
+      const str = String(val).trim();
+      const match = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+      if (match) {
+        return `${match[1].padStart(2, "0")}:${match[2]}`;
+      }
+      const d = new Date(str);
+      if (!Number.isNaN(d.getTime())) {
+        const pad = n => String(n).padStart(2, "0");
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+      return str;
+    }
+
     async function loadDashboard() {
       const meta = document.getElementById("dashboardMeta");
       const tbody = document.getElementById("dashboardBody");
@@ -531,17 +662,34 @@
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?password=${encodeURIComponent(PROF_PASSWORD)}`);
         const data = await res.json();
+        if (data.status === "unauthorized") {
+          meta.textContent = "Accès refusé par Apps Script (mot de passe).";
+          return;
+        }
         const rows = Array.isArray(data.rows) ? data.rows : [];
-        meta.textContent = `${rows.length} remise(s) enregistrée(s).`;
-        tbody.innerHTML = rows.map(r => `
-          <tr>
-            <td>${escapeHtml(r["Date de remise"] ?? "")}</td>
-            <td>${escapeHtml(r["nom"] ?? "")}</td>
-            <td>${escapeHtml(r["score"] ?? "")}</td>
-          </tr>
-        `).join("");
+        meta.textContent = `${rows.length} participant(s) / remise(s).`;
+        tbody.innerHTML = rows.map(r => {
+          const pct = Math.max(0, Math.min(100, Number(r["Avancement"] ?? 0) || 0));
+          const dateFmt = formatDateDDMMYYYY(r["Date"]);
+          const heureFmt = formatTimeHHMM(r["Heure"]);
+          return `
+            <tr>
+              <td>${escapeHtml(dateFmt)}</td>
+              <td>${escapeHtml(heureFmt)}</td>
+              <td>${escapeHtml(r["Prénom"] ?? "")}</td>
+              <td>${escapeHtml(r["Classe"] ?? "")}</td>
+              <td>
+                <div class="progress-wrap">
+                  <input type="range" min="0" max="100" value="${pct}" disabled />
+                  <span>${pct}%</span>
+                </div>
+              </td>
+              <td>${escapeHtml(r["Score"] ?? "")}</td>
+            </tr>
+          `;
+        }).join("");
       } catch (e) {
-        meta.textContent = "Impossible de charger les données (vérifie l'URL Apps Script et le partage).";
+        meta.textContent = "Impossible de charger les données (vérifie le déploiement Apps Script et l'accès « Tout le monde »).";
       }
     }
 
@@ -554,10 +702,6 @@
     }
 
     renderSections();
-    if (localStorage.getItem(STORAGE_KEY) === "1") {
-      document.getElementById("alreadySubmittedBanner").classList.remove("hidden");
-      document.getElementById("submitBtn").disabled = true;
-    }
   </script>
 </body>
 </html>
