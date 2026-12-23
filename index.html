@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TP Physique — La cuve à ondes</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #182032;
+      --muted: #5a6782;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --ko-bg: #fee2e2;
+      --ko-text: #991b1b;
+      --border: #dbe2ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 1.25rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 1.2rem; }
+    .tabs { display: flex; gap: 0.5rem; }
+    .tab-btn {
+      border: 1px solid rgba(255,255,255,0.25);
+      background: transparent;
+      color: #fff;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); }
+    main { max-width: 960px; margin: 1.5rem auto 4rem; padding: 0 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .identity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    label.field { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; font-size: 0.92rem; }
+    input[type="text"], input[type="password"] {
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+      margin: 0.75rem 0 1.25rem;
+    }
+    .video-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .question {
+      border-top: 1px solid var(--border);
+      padding: 1rem 0;
+    }
+    .question p { margin: 0 0 0.5rem; font-weight: 600; }
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.35rem 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .option.correct-ans { background: var(--ok-bg); color: var(--ok-text); font-weight: 600; }
+    .option.wrong-ans { background: var(--ko-bg); color: var(--ko-text); }
+    .section-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border: 0;
+      padding: 0.7rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .badge {
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .submit-box { text-align: center; }
+    .status-msg { margin-top: 0.75rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.94rem; }
+    th, td { border: 1px solid var(--border); padding: 0.6rem 0.75rem; text-align: left; }
+    th { background: #f1f5f9; }
+    .hidden { display: none; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>TP Physique — La cuve à ondes</h1>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabQuiz" onclick="switchTab('quiz')">Questionnaire</button>
+        <button class="tab-btn" id="tabDashboard" onclick="switchTab('dashboard')">Tableau de bord</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ONGLET QUESTIONNAIRE -->
+    <section id="viewQuiz">
+      <div class="card">
+        <h2>Identification du participant</h2>
+        <p class="muted">Renseigne ton prénom et ta classe avant de commencer.</p>
+        <div class="identity-grid">
+          <label class="field">
+            Prénom
+            <input type="text" id="studentName" placeholder="William" required />
+          </label>
+          <label class="field">
+            Classe
+            <input type="text" id="studentClass" placeholder="6G1" required />
+          </label>
+        </div>
+        <div id="alreadySubmittedBanner" class="status-msg hidden" style="color: var(--ok-text);">
+          Ce formulaire a déjà été envoyé sur cet appareil. Un seul envoi est autorisé.
+        </div>
+      </div>
+
+      <div id="sectionsContainer"></div>
+
+      <div class="card submit-box">
+        <h2>Remise finale</h2>
+        <p class="muted">Corrige toutes les sections puis envoie ton score définitif (un seul envoi possible).</p>
+        <button class="primary" id="submitBtn" onclick="submitQuiz()">Envoyer mes réponses</button>
+        <div id="submitStatus" class="status-msg"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET TABLEAU DE BORD -->
+    <section id="viewDashboard" class="hidden">
+      <div class="card">
+        <h2>Tableau de bord professeur</h2>
+        <div id="authBox" style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:end;">
+          <label class="field">
+            Mot de passe
+            <input type="password" id="profPassword" placeholder="Mot de passe" />
+          </label>
+          <button class="primary" onclick="unlockDashboard()">Déverrouiller</button>
+        </div>
+        <div id="authError" class="status-msg" style="color: var(--ko-text);"></div>
+
+        <div id="dashboardContent" class="hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <p class="muted" id="dashboardMeta">Chargement des remises...</p>
+            <button class="primary" onclick="loadDashboard()">Actualiser</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date de remise</th>
+                  <th>nom</th>
+                  <th>score</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzh3CK-Ih3DWbC_yiB0fQHHukwgSTm6aWIRTrFx-Zny0iKvswQdV-PPSjJDBUK6chsEaQ/exec";
+    const PROF_PASSWORD = "prof2026";
+    const STORAGE_KEY = "cuve_ondes_submitted_v1";
+
+    const SECTIONS = [
+      {
+        id: "s1",
+        videoId: "v_KI5fWclxY",
+        title: "1. Le principe",
+        questions: [
+          {
+            q: "Quel élément génère la perturbation à la surface de l'eau ?",
+            options: ["Un haut-parleur raccordé à un tuyau de cuivre", "Une pompe à chaleur immergée", "Un ventilateur au-dessus du bac"],
+            answer: 0
+          },
+          {
+            q: "Comment sont visualisées les ondes sur l'écran dépoli ?",
+            options: ["Par variation de température", "Les crêtes donnent des zones claires et les creux des zones sombres", "Par un laser infrarouge"],
+            answer: 1
+          },
+          {
+            q: "Quel rôle joue le miroir dans le dispositif ?",
+            options: ["Il amplifie la vague", "Il réfléchit la lumière vers l'écran dépoli", "Il filtre les fréquences"],
+            answer: 1
+          }
+        ]
+      },
+      {
+        id: "s2",
+        videoId: "-u1aqklJ6bA",
+        title: "2. La source ponctuelle",
+        questions: [
+          {
+            q: "Quelle forme ont les fronts d'onde pour une source ponctuelle ?",
+            options: ["Des segments de droite", "Des cercles", "Des spirales"],
+            answer: 1
+          },
+          {
+            q: "Comment appelle-t-on la distance entre deux fronts d'onde successifs ?",
+            options: ["L'amplitude", "La période", "La longueur d'onde (λ)"],
+            answer: 2
+          },
+          {
+            q: "Si la vitesse reste quasi constante et que la fréquence augmente, que devient λ ?",
+            options: ["Elle diminue", "Elle augmente", "Elle devient nulle"],
+            answer: 0
+          }
+        ]
+      },
+      {
+        id: "s3",
+        videoId: "QAx7HlNts_Q",
+        title: "3. La source linéaire",
+        questions: [
+          {
+            q: "Comment obtient-on une onde plane dans la cuve ?",
+            options: ["Avec un élément rectiligne faisant varier la pression sur la largeur", "Avec deux aiguilles vibrantes", "En inclinant le bac"],
+            answer: 0
+          },
+          {
+            q: "Quel est l'angle entre la direction de propagation et les fronts d'onde ?",
+            options: ["0° (parallèle)", "45°", "90° (perpendiculaire)"],
+            answer: 2
+          },
+          {
+            q: "Comment réduire la longueur d'onde d'une source linéaire ?",
+            options: ["En augmentant la fréquence de perturbation", "En coupant la lampe", "En vidant la cuve"],
+            answer: 0
+          }
+        ]
+      },
+      {
+        id: "s4",
+        videoId: "IGA-lrnYdq8",
+        title: "4. La réflexion",
+        questions: [
+          {
+            q: "Lors de la réflexion d'une onde plane sur un obstacle, que vaut l'angle de réflexion ?",
+            options: ["Il est toujours plus petit que l'angle d'incidence", "Il est égal à l'angle d'incidence", "Il est nul"],
+            answer: 1
+          },
+          {
+            q: "La longueur d'onde change-t-elle après réflexion ?",
+            options: ["Non, elle ne change pas", "Oui, elle double", "Oui, elle est divisée par deux"],
+            answer: 0
+          },
+          {
+            q: "À quoi correspond un faisceau de lumière parallèle dans cette analogie ?",
+            options: ["À une source ponctuelle", "À une onde plane", "À une onde stationnaire"],
+            answer: 1
+          }
+        ]
+      },
+      {
+        id: "s5",
+        videoId: "_i3qQ42kZjc",
+        title: "5. La réfraction",
+        questions: [
+          {
+            q: "Comment réduit-on la profondeur de l'eau dans la cuve pour observer la réfraction ?",
+            options: ["En plaçant un morceau de plexiglas", "En ajoutant du savon", "En chauffant l'eau"],
+            answer: 0
+          },
+          {
+            q: "Qu'est-ce qui reste constant lors du passage d'un milieu à un autre ?",
+            options: ["La vitesse", "La fréquence f", "La direction"],
+            answer: 1
+          },
+          {
+            q: "Quand la vitesse de l'onde diminue dans une zone moins profonde, que fait λ ?",
+            options: ["Elle diminue également", "Elle augmente", "Elle reste infinie"],
+            answer: 0
+          }
+        ]
+      },
+      {
+        id: "s6",
+        videoId: "frJqTEwTdOk",
+        title: "6. La diffraction",
+        questions: [
+          {
+            q: "Qu'appelle-t-on la diffraction ?",
+            options: ["L'absorption totale d'une onde", "La propriété d'une onde de contourner un obstacle ou une ouverture", "L'accélération d'une onde dans le vide"],
+            answer: 1
+          },
+          {
+            q: "Que se passe-t-il si on diminue la largeur de l'ouverture ?",
+            options: ["La diffraction est plus marquée", "L'onde disparaît", "Les fronts deviennent plus droits"],
+            answer: 0
+          },
+          {
+            q: "Quel exemple quotidien illustre la diffraction du son ?",
+            options: ["Un arc-en-ciel", "Entendre un son provenant d'une rue latérale", "Un écho dans un puits"],
+            answer: 1
+          }
+        ]
+      },
+      {
+        id: "s7",
+        videoId: "LCTR2ggU-HE",
+        title: "7. Le phénomène d'interférence",
+        questions: [
+          {
+            q: "Quand deux crêtes (ou deux creux) arrivent ensemble, que se passe-t-il ?",
+            options: ["Leur effet se renforce", "Elles s'annulent totalement", "Elles changent de couleur"],
+            answer: 0
+          },
+          {
+            q: "Quand un creux arrive en même temps qu'une crête, que se passe-t-il ?",
+            options: ["L'eau reste au repos (compensation)", "L'amplitude double", "La fréquence triple"],
+            answer: 0
+          },
+          {
+            q: "Quelle forme géométrique dessinent les zones où l'eau reste au repos ?",
+            options: ["Des triangles", "Des hyperboles", "Des carrés"],
+            answer: 1
+          }
+        ]
+      }
+    ];
+
+    const correctedSections = new Set();
+
+    function renderSections() {
+      const container = document.getElementById("sectionsContainer");
+      container.innerHTML = SECTIONS.map((sec, sIdx) => `
+        <article class="card" id="card-${sec.id}">
+          <h2>Section ${sIdx + 1} — ${sec.title}</h2>
+          <div class="video-wrap">
+            <iframe
+              src="https://www.youtube.com/embed/${sec.videoId}"
+              title="${sec.title}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+          ${sec.questions.map((qItem, qIdx) => `
+            <div class="question" id="q-${sec.id}-${qIdx}">
+              <p>${qIdx + 1}. ${qItem.q}</p>
+              ${qItem.options.map((opt, oIdx) => `
+                <label class="option" id="lbl-${sec.id}-${qIdx}-${oIdx}">
+                  <input type="radio" name="${sec.id}-q${qIdx}" value="${oIdx}" />
+                  <span>${opt}</span>
+                </label>
+              `).join("")}
+            </div>
+          `).join("")}
+          <div class="section-actions">
+            <button class="primary" id="btn-corriger-${sec.id}" onclick="correctSection('${sec.id}')">Corriger</button>
+            <span id="res-${sec.id}" class="badge warn">Non corrigée</span>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function correctSection(sectionId) {
+      if (correctedSections.has(sectionId)) return;
+      const sec = SECTIONS.find(s => s.id === sectionId);
+      let secScore = 0;
+
+      sec.questions.forEach((qItem, qIdx) => {
+        const inputs = document.querySelectorAll(`input[name="${sec.id}-q${qIdx}"]`);
+        let chosen = -1;
+        inputs.forEach(inp => {
+          inp.disabled = true;
+          if (inp.checked) chosen = Number(inp.value);
+        });
+
+        qItem.options.forEach((_, oIdx) => {
+          const lbl = document.getElementById(`lbl-${sec.id}-${qIdx}-${oIdx}`);
+          if (oIdx === qItem.answer) lbl.classList.add("correct-ans");
+          if (chosen === oIdx && oIdx !== qItem.answer) lbl.classList.add("wrong-ans");
+        });
+
+        if (chosen === qItem.answer) secScore++;
+      });
+
+      correctedSections.add(sectionId);
+      const btn = document.getElementById(`btn-corriger-${sectionId}`);
+      btn.disabled = true;
+      const badge = document.getElementById(`res-${sectionId}`);
+      badge.textContent = `Corrigée : ${secScore} / ${sec.questions.length}`;
+      badge.className = "badge ok";
+    }
+
+    function computeTotalScore() {
+      let total = 0;
+      let max = 0;
+      SECTIONS.forEach(sec => {
+        max += sec.questions.length;
+        sec.questions.forEach((qItem, qIdx) => {
+          const checked = document.querySelector(`input[name="${sec.id}-q${qIdx}"]:checked`);
+          if (checked && Number(checked.value) === qItem.answer) total++;
+        });
+      });
+      return `${total}/${max}`;
+    }
+
+    async function submitQuiz() {
+      const submitBtn = document.getElementById("submitBtn");
+      const statusEl = document.getElementById("submitStatus");
+      const name = document.getElementById("studentName").value.trim();
+      const cls = document.getElementById("studentClass").value.trim();
+
+      if (localStorage.getItem(STORAGE_KEY) === "1") {
+        statusEl.textContent = "Envoi refusé : ce formulaire a déjà été soumis.";
+        return;
+      }
+      if (!name || !cls) {
+        statusEl.textContent = "Merci d'indiquer ton prénom et ta classe.";
+        return;
+      }
+      if (correctedSections.size < SECTIONS.length) {
+        statusEl.textContent = "Merci de cliquer sur « Corriger » à la fin de toutes les sections avant l'envoi.";
+        return;
+      }
+
+      const payload = {
+        dateRemise: new Date().toLocaleString("fr-FR"),
+        nom: `${name} (${cls})`,
+        score: computeTotalScore()
+      };
+
+      submitBtn.disabled = true;
+      statusEl.textContent = "Envoi en cours...";
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        localStorage.setItem(STORAGE_KEY, "1");
+        document.getElementById("alreadySubmittedBanner").classList.remove("hidden");
+        statusEl.textContent = `Réponses envoyées ! Score : ${payload.score}`;
+      } catch (err) {
+        submitBtn.disabled = false;
+        statusEl.textContent = "Erreur lors de l'envoi. Vérifie l'URL Apps Script.";
+      }
+    }
+
+    function switchTab(tab) {
+      const isQuiz = tab === "quiz";
+      document.getElementById("viewQuiz").classList.toggle("hidden", !isQuiz);
+      document.getElementById("viewDashboard").classList.toggle("hidden", isQuiz);
+      document.getElementById("tabQuiz").classList.toggle("active", isQuiz);
+      document.getElementById("tabDashboard").classList.toggle("active", !isQuiz);
+    }
+
+    function unlockDashboard() {
+      const pwd = document.getElementById("profPassword").value;
+      const errEl = document.getElementById("authError");
+      if (pwd !== PROF_PASSWORD) {
+        errEl.textContent = "Mot de passe incorrect.";
+        return;
+      }
+      errEl.textContent = "";
+      document.getElementById("authBox").classList.add("hidden");
+      document.getElementById("dashboardContent").classList.remove("hidden");
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const meta = document.getElementById("dashboardMeta");
+      const tbody = document.getElementById("dashboardBody");
+      meta.textContent = "Chargement...";
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?password=${encodeURIComponent(PROF_PASSWORD)}`);
+        const data = await res.json();
+        const rows = Array.isArray(data.rows) ? data.rows : [];
+        meta.textContent = `${rows.length} remise(s) enregistrée(s).`;
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td>${escapeHtml(r["Date de remise"] ?? "")}</td>
+            <td>${escapeHtml(r["nom"] ?? "")}</td>
+            <td>${escapeHtml(r["score"] ?? "")}</td>
+          </tr>
+        `).join("");
+      } catch (e) {
+        meta.textContent = "Impossible de charger les données (vérifie l'URL Apps Script et le partage).";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    renderSections();
+    if (localStorage.getItem(STORAGE_KEY) === "1") {
+      document.getElementById("alreadySubmittedBanner").classList.remove("hidden");
+      document.getElementById("submitBtn").disabled = true;
+    }
+  </script>
+</body>
+</html>
