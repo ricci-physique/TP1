@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TP de Physique : La cuve à ondes</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #142033;
+      --muted: #52627a;
+      --primary: #0f4c81;
+      --primary-hover: #0a365c;
+      --accent: #0d9488;
+      --danger: #b91c1c;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --border: #d9e2ec;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f4c81, #1e3a5f);
+      color: #fff;
+      padding: 24px 16px;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.65rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.98rem; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+    main { padding: 24px 0 64px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.95rem; }
+    input[type="text"], input[type="password"], input[type="url"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    .video-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0b1320;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 12px 0 18px;
+    }
+    .video-box iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .q-block {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+    .q-title { font-weight: 700; margin-bottom: 10px; }
+    .choices { display: grid; gap: 8px; }
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      background: #fff;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .choice:hover { border-color: var(--primary); background: #f0f6fc; }
+    .choice input { margin: 0; }
+    .choice.selected { border-color: var(--primary); background: #e6f0fa; font-weight: 600; }
+    .choice.correct { border-color: var(--ok-border); background: var(--ok-bg); }
+    .choice.wrong { border-color: var(--danger); background: #fef2f2; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      font-weight: 700;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .section-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.secondary:hover:not(:disabled) { background: #cbd5e1; }
+    button.success { background: var(--accent); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.94rem;
+      border: 1px solid transparent;
+    }
+    .status-ok { background: var(--ok-bg); border-color: var(--ok-border); color: #065f46; }
+    .status-warn { background: var(--warn-bg); border-color: var(--warn-border); color: #92400e; }
+    .status-err { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .locked-tag {
+      display: inline-block;
+      background: #0f4c81;
+      color: #fff;
+      font-size: 0.82rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .feedback { margin-top: 6px; font-size: 0.9rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    .hidden { display: none; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>TP de Physique : La cuve à ondes</h1>
+      <p>Visionnez chaque vidéo, répondez aux QCM, verrouillez chaque section puis envoyez votre copie.</p>
+      <div class="topbar">
+        <span class="pill" id="progressPill">Sections verrouillées : 0 / 7</span>
+        <span class="pill" id="queuePill">En attente d'envoi : 0</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" aria-label="Identité du participant">
+      <h2>Informations du participant</h2>
+      <div class="grid-2">
+        <div>
+          <label for="studentName">Nom et prénom</label>
+          <input id="studentName" type="text" placeholder="Ex. Dupont Jean" autocomplete="name" />
+        </div>
+        <div>
+          <label for="studentClass">Classe</label>
+          <input id="studentClass" type="text" placeholder="Ex. Terminale A" />
+        </div>
+      </div>
+    </section>
+
+    <div id="sectionsContainer"></div>
+
+    <section class="card" id="submitSection">
+      <h2>Remise finale de la copie</h2>
+      <p id="submitHint">Verrouillez les 7 sections pour activer l'envoi final.</p>
+      <div class="actions-row">
+        <button id="submitBtn" type="button" disabled>Envoyer mes réponses</button>
+        <button id="retryQueueBtn" type="button" class="secondary">Réessayer l'envoi en attente</button>
+        <button id="exportJsonBtn" type="button" class="secondary">Télécharger un reçu JSON</button>
+      </div>
+      <div id="submitStatus" class="status-banner hidden"></div>
+    </section>
+
+    <section class="card" id="teacherSection">
+      <h2>Tableau de bord professeur</h2>
+      <div id="teacherGate">
+        <div class="grid-2">
+          <div>
+            <label for="teacherPass">Mot de passe professeur</label>
+            <input id="teacherPass" type="password" placeholder="Mot de passe" />
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:8px;">
+            <button id="unlockTeacherBtn" type="button">Accéder au tableau de bord</button>
+          </div>
+        </div>
+        <p class="feedback">Mot de passe par défaut : <code>prof2026</code> (modifiable après connexion).</p>
+      </div>
+
+      <div id="teacherPanel" class="hidden">
+        <div class="actions-row">
+          <button id="exportCsvBtn" type="button" class="success">Exporter CSV (copies locales)</button>
+          <button id="clearQueueBtn" type="button" class="secondary">Vider la file locale</button>
+          <button id="lockTeacherBtn" type="button" class="secondary">Verrouiller le tableau</button>
+        </div>
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <label for="webhookUrlInput">URL Google Apps Script (/exec)</label>
+            <input id="webhookUrlInput" type="url" />
+          </div>
+          <div>
+            <label for="newPassInput">Nouveau mot de passe professeur</label>
+            <input id="newPassInput" type="password" placeholder="Laisser vide pour conserver" />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button id="saveConfigBtn" type="button">Enregistrer la configuration</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Nom</th>
+                <th>Classe</th>
+                <th>Score</th>
+                <th>État d'envoi</th>
+              </tr>
+            </thead>
+            <tbody id="submissionsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwEoacdMle8ELLU0Pn6Q78hD7SzrrSENz0alVOQv1VrvTuoiK4B7xhr7Sjocv33mWgEcw/exec";
+    const STORAGE_KEY_CFG = "cuve_ondes_cfg_v1";
+    const STORAGE_KEY_QUEUE = "cuve_ondes_queue_v1";
+    const STORAGE_KEY_DRAFT = "cuve_ondes_draft_v1";
+
+    const SECTIONS = [
+      {
+        id: "s1",
+        title: "1. Principe de la cuve à ondes",
+        videoId: "v_KI5fWclxY",
+        questions: [
+          {
+            q: "Comment est générée la perturbation à la surface de l'eau ?",
+            choices: ["Par un haut-parleur raccordé à un tuyau de cuivre", "Par un aimant sous le bac", "Par une résistance chauffante", "Par un ventilateur latéral"],
+            answer: 0,
+            explain: "La variation de pression produite par le haut-parleur crée la vague."
+          },
+          {
+            q: "Quel rôle jouent les crêtes et les creux de la vague vis-à-vis de la lumière ?",
+            choices: ["Ils absorbent toute la lumière", "Ils agissent comme des lentilles convergentes ou divergentes", "Ils polarisent la lumière", "Ils bloquent le miroir"],
+            answer: 1,
+            explain: "La surface ondulée dévie la lumière vers l'écran dépoli."
+          },
+          {
+            q: "Sur l'écran dépoli, à quoi correspondent les zones claires ?",
+            choices: ["Aux creux", "Aux crêtes", "À l'eau immobile", "Aux bords du bac"],
+            answer: 1,
+            explain: "Les crêtes produisent des zones claires et les creux des zones sombres."
+          }
+        ]
+      },
+      {
+        id: "s2",
+        title: "2. La source ponctuelle",
+        videoId: "-u1aqklJ6bA",
+        questions: [
+          {
+            q: "Quelle forme ont les fronts d'onde d'une source ponctuelle ?",
+            choices: ["Des segments parallèles", "Des cercles concentriques", "Des spirales carrées", "Des points fixes"],
+            answer: 1,
+            explain: "Une source ponctuelle émet des fronts d'onde circulaires."
+          },
+          {
+            q: "Que vaut la relation entre longueur d'onde (λ), fréquence (f) et vitesse (v) ?",
+            choices: ["v = λ + f", "v = λ · f", "f = v · λ", "λ = v + f"],
+            answer: 1,
+            explain: "La célérité vérifie v = λ · f."
+          },
+          {
+            q: "Si la fréquence augmente à vitesse quasi constante, que devient la longueur d'onde ?",
+            choices: ["Elle diminue", "Elle augmente", "Elle devient nulle", "Elle double toujours"],
+            answer: 0,
+            explain: "λ = v / f diminue lorsque f augmente."
+          }
+        ]
+      },
+      {
+        id: "s3",
+        title: "3. La source linéaire",
+        videoId: "QAx7HlNts_Q",
+        questions: [
+          {
+            q: "Quel type d'onde obtient-on avec un élément rectiligne sur toute la largeur ?",
+            choices: ["Une onde sphérique", "Une onde plane", "Une onde stationnaire", "Une onde sonore nulle"],
+            answer: 1,
+            explain: "Les fronts d'onde sont des segments de droite : c'est une onde plane."
+          },
+          {
+            q: "Comment est orientée la direction de propagation par rapport aux fronts d'onde ?",
+            choices: ["Parallèle", "Perpendiculaire", "Confondue", "Aléatoire"],
+            answer: 1,
+            explain: "La propagation est perpendiculaire aux fronts d'onde."
+          },
+          {
+            q: "Comment réduire la longueur d'onde d'une onde plane ?",
+            choices: ["En augmentant la fréquence", "En vidant l'eau", "En inclinant l'écran", "En coupant la lampe"],
+            answer: 0,
+            explain: "Comme pour la source ponctuelle, augmenter f diminue λ."
+          }
+        ]
+      },
+      {
+        id: "s4",
+        title: "4. La réflexion",
+        videoId: "IGA-lrnYdq8",
+        questions: [
+          {
+            q: "Que compare-t-on lors de la réflexion sur un obstacle ?",
+            choices: ["L'angle d'incidence et l'angle de réflexion", "La masse et le volume", "La couleur et la densité", "La pression et la température"],
+            answer: 0,
+            explain: "L'angle de réflexion est égal à l'angle d'incidence."
+          },
+          {
+            q: "Que devient la longueur d'onde après réflexion ?",
+            choices: ["Elle ne change pas", "Elle est divisée par 10", "Elle devient négative", "Elle disparaît"],
+            answer: 0,
+            explain: "La réflexion modifie la direction, pas la longueur d'onde."
+          },
+          {
+            q: "À quoi correspond un faisceau lumineux parallèle dans cette analogie ?",
+            choices: ["À une onde plane", "À un point source", "À une absorption totale", "À une diffraction nulle"],
+            answer: 0,
+            explain: "Un faisceau parallèle correspond à une onde plane."
+          }
+        ]
+      },
+      {
+        id: "s5",
+        title: "5. La réfraction",
+        videoId: "_i3qQ42kZjc",
+        questions: [
+          {
+            q: "Comment réduit-on la profondeur de l'eau dans la cuve ?",
+            choices: ["En plaçant un morceau de plexiglace", "En ajoutant du sel", "En tournant le miroir", "En retirant le haut-parleur"],
+            answer: 0,
+            explain: "La plaque de plexiglace diminue localement la profondeur."
+          },
+          {
+            q: "Quelle grandeur reste constante lors du passage dans une zone moins profonde ?",
+            choices: ["La fréquence f", "La vitesse v", "La longueur d'onde λ", "L'angle de réfraction"],
+            answer: 0,
+            explain: "La fréquence est imposée par la source et reste constante."
+          },
+          {
+            q: "Lorsque la vitesse diminue au passage sur le plexiglace, que fait λ ?",
+            choices: ["Elle diminue", "Elle augmente", "Elle reste infinie", "Elle change de signe"],
+            answer: 0,
+            explain: "λ = v / f diminue en même temps que v."
+          }
+        ]
+      },
+      {
+        id: "s6",
+        title: "6. La diffraction",
+        videoId: "frJqTEwTdOk",
+        questions: [
+          {
+            q: "Qu'appelle-t-on diffraction ?",
+            choices: ["Le contournement d'un obstacle ou d'une ouverture par une onde", "L'évaporation de l'eau", "La réflexion totale interne", "L'amplification du son"],
+            answer: 0,
+            explain: "L'onde change de direction en contournant l'obstacle ou l'ouverture."
+          },
+          {
+            q: "Que se passe-t-il si l'on réduit la largeur de l'ouverture ?",
+            choices: ["La diffraction est plus marquée", "La diffraction disparaît", "L'onde s'arrête", "Les fronts deviennent fixes"],
+            answer: 0,
+            explain: "Plus l'ouverture est étroite (devant λ), plus l'étalement est marqué."
+          },
+          {
+            q: "Quel exemple quotidien illustre la diffraction ?",
+            choices: ["Entendre un son venant d'une rue adjacente", "Voir son reflet dans un miroir", "Peser un solide", "Mesurer une tension"],
+            answer: 0,
+            explain: "Les ondes sonores contournent les coins de rues."
+          }
+        ]
+      },
+      {
+        id: "s7",
+        title: "7. Les interférences",
+        videoId: "LCTR2ggU-HE",
+        questions: [
+          {
+            q: "Quand observe-t-on un renforcement (interférence constructive) ?",
+            choices: ["Quand deux crêtes (ou deux creux) se superposent", "Quand l'eau est coupée", "Quand il n'y a qu'une source", "Quand la lampe est éteinte"],
+            answer: 0,
+            explain: "Les amplitudes s'ajoutent en phase."
+          },
+          {
+            q: "Que se passe-t-il lorsqu'une crête rencontre un creux de même amplitude ?",
+            choices: ["Compensation / repos relatif", "Explosion de la cuve", "Doublement de la fréquence", "Changement de couleur"],
+            answer: 0,
+            explain: "L'interférence destructive atténue ou annule l'oscillation."
+          },
+          {
+            q: "Quelle forme géométrique dessinent les zones au repos ?",
+            choices: ["Des hyperboles", "Des triangles", "Des carrés", "Des droites parallèles"],
+            answer: 0,
+            explain: "Les lignes nodales forment des hyperboles."
+          }
+        ]
+      }
+    ];
+
+    function loadCfg() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_CFG) || "{}");
+        return {
+          webhookUrl: raw.webhookUrl || DEFAULT_WEBHOOK_URL,
+          teacherPass: raw.teacherPass || "prof2026"
+        };
+      } catch {
+        return { webhookUrl: DEFAULT_WEBHOOK_URL, teacherPass: "prof2026" };
+      }
+    }
+    function saveCfg(cfg) {
+      localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg));
+    }
+    function loadQueue() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_QUEUE) || "[]"); }
+      catch { return []; }
+    }
+    function saveQueue(q) {
+      localStorage.setItem(STORAGE_KEY_QUEUE, JSON.stringify(q));
+      updatePills();
+      renderSubmissions();
+    }
+    function loadDraft() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_DRAFT) || "{}"); }
+      catch { return {}; }
+    }
+    function saveDraft(d) {
+      localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(d));
+    }
+
+    let cfg = loadCfg();
+    let draft = loadDraft();
+    draft.answers = draft.answers || {};
+    draft.locked = draft.locked || {};
+
+    function updatePills() {
+      const lockedCount = SECTIONS.filter(s => !!draft.locked[s.id]).length;
+      document.getElementById("progressPill").textContent = `Sections verrouillées : ${lockedCount} / ${SECTIONS.length}`;
+      const pending = loadQueue().filter(x => x.delivery !== "sent").length;
+      document.getElementById("queuePill").textContent = `En attente d'envoi : ${pending}`;
+      document.getElementById("submitBtn").disabled = lockedCount !== SECTIONS.length;
+      document.getElementById("submitHint").textContent =
+        lockedCount === SECTIONS.length
+          ? "Toutes les sections sont verrouillées. Vous pouvez envoyer votre copie."
+          : `Verrouillez les ${SECTIONS.length - lockedCount} section(s) restante(s) pour activer l'envoi.`;
+    }
+
+    function computeScore() {
+      let score = 0;
+      let total = 0;
+      SECTIONS.forEach((sec, sIdx) => {
+        sec.questions.forEach((q, qIdx) => {
+          total += 1;
+          const key = `${sIdx}_${qIdx}`;
+          if (draft.answers[key] === q.answer) score += 1;
+        });
+      });
+      return { score, total };
+    }
+
+    function renderSections() {
+      const container = document.getElementById("sectionsContainer");
+      container.innerHTML = "";
+      SECTIONS.forEach((sec, sIdx) => {
+        const isLocked = !!draft.locked[sec.id];
+        const card = document.createElement("section");
+        card.className = "card";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h2 style="margin:0;">${sec.title}</h2>
+            ${isLocked ? '<span class="locked-tag">Verrouillée</span>' : ''}
+          </div>
+          <div class="video-box">
+            <iframe
+              src="https://www.youtube-nocookie.com/embed/${sec.videoId}"
+              title="${sec.title}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+              loading="lazy"></iframe>
+          </div>
+        `;
+
+        sec.questions.forEach((q, qIdx) => {
+          const key = `${sIdx}_${qIdx}`;
+          const chosen = draft.answers[key];
+          const qDiv = document.createElement("div");
+          qDiv.className = "q-block";
+          qDiv.innerHTML = `<div class="q-title">Q${qIdx + 1}. ${q.q}</div>`;
+
+          const choicesDiv = document.createElement("div");
+          choicesDiv.className = "choices";
+          choicesDiv.setAttribute("role", "radiogroup");
+
+          ["A", "B", "C", "D"].forEach((letter, cIdx) => {
+            const label = document.createElement("label");
+            label.className = "choice";
+            if (chosen === cIdx) label.classList.add("selected");
+            if (isLocked) {
+              if (cIdx === q.answer) label.classList.add("correct");
+              else if (chosen === cIdx) label.classList.add("wrong");
+            }
+            const input = document.createElement("input");
+            input.type = "radio";
+            input.name = `q_${key}`;
+            input.checked = chosen === cIdx;
+            input.disabled = isLocked;
+            input.addEventListener("change", () => {
+              draft.answers[key] = cIdx;
+              saveDraft(draft);
+              renderSections();
+            });
+            label.appendChild(input);
+            label.insertAdjacentHTML("beforeend", `<span class="badge">${letter}</span><span>${q.choices[cIdx]}</span>`);
+            choicesDiv.appendChild(label);
+          });
+
+          qDiv.appendChild(choicesDiv);
+          if (isLocked) {
+            const exp = document.createElement("div");
+            exp.className = "feedback";
+            exp.textContent = `Correction : ${["A","B","C","D"][q.answer]} — ${q.explain}`;
+            qDiv.appendChild(exp);
+          }
+          card.appendChild(qDiv);
+        });
+
+        const footer = document.createElement("div");
+        footer.className = "section-footer";
+        const lockBtn = document.createElement("button");
+        lockBtn.type = "button";
+        lockBtn.textContent = isLocked ? "Section verrouillée" : "Corriger et verrouiller cette section";
+        lockBtn.disabled = isLocked;
+        lockBtn.addEventListener("click", () => {
+          const missing = sec.questions.some((_, qIdx) => draft.answers[`${sIdx}_${qIdx}`] === undefined);
+          if (missing) {
+            alert("Veuillez répondre à toutes les questions de cette section avant de la verrouiller.");
+            return;
+          }
+          if (!confirm("Verrouiller définitivement cette section ? Vous ne pourrez plus modifier vos réponses.")) return;
+          draft.locked[sec.id] = true;
+          saveDraft(draft);
+          renderSections();
+          updatePills();
+        });
+        footer.appendChild(lockBtn);
+        card.appendChild(footer);
+        container.appendChild(card);
+      });
+    }
+
+    function setSubmitStatus(type, msg) {
+      const box = document.getElementById("submitStatus");
+      box.className = `status-banner status-${type}`;
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    async function sendPayloadToWebhook(url, payload) {
+      const body = JSON.stringify(payload);
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data && data.ok === false) throw new Error(data.error || "Erreur Apps Script");
+          return "sent";
+        }
+        throw new Error(`HTTP ${res.status}`);
+      } catch {
+        // Repli no-cors : la réponse est opaque, vérifier la ligne dans Google Sheets
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body
+        });
+        return "opaque_sent";
+      }
+    }
+
+    async function flushQueue() {
+      const queue = loadQueue();
+      if (!queue.length) {
+        setSubmitStatus("warn", "Aucune copie en attente dans la file locale.");
+        return;
+      }
+      let updated = false;
+      for (const item of queue) {
+        if (item.delivery === "sent") continue;
+        try {
+          const state = await sendPayloadToWebhook(cfg.webhookUrl, item.payload);
+          item.delivery = state === "sent" ? "sent" : "pending_verify";
+          item.lastAttempt = new Date().toISOString();
+          updated = true;
+        } catch {
+          item.lastAttempt = new Date().toISOString();
+        }
+      }
+      if (updated) saveQueue(queue);
+      const stillPending = loadQueue().filter(x => x.delivery !== "sent").length;
+      if (stillPending === 0) {
+        setSubmitStatus("ok", "Toutes les copies ont été transmises.");
+      } else {
+        setSubmitStatus("warn", "Envoi transmis en mode opaque (no-cors) ou en attente : vérifiez l'onglet Copies de votre Google Sheet.");
+      }
+    }
+
+    document.getElementById("submitBtn").addEventListener("click", async () => {
+      const studentName = document.getElementById("studentName").value.trim();
+      const studentClass = document.getElementById("studentClass").value.trim();
+      if (!studentName || !studentClass) {
+        alert("Veuillez renseigner votre nom et votre classe en haut du formulaire.");
+        return;
+      }
+      const { score, total } = computeScore();
+      const payload = {
+        submittedAt: new Date().toISOString(),
+        studentName,
+        studentClass,
+        score,
+        maxScore: total,
+        status: "submitted",
+        lockedSections: SECTIONS.map(s => s.id),
+        answers: draft.answers,
+        userAgent: navigator.userAgent
+      };
+
+      const queue = loadQueue();
+      const entry = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        delivery: "queued",
+        payload
+      };
+      queue.unshift(entry);
+      saveQueue(queue);
+
+      try {
+        const state = await sendPayloadToWebhook(cfg.webhookUrl, payload);
+        const q = loadQueue();
+        const found = q.find(x => x.id === entry.id);
+        if (found) found.delivery = state === "sent" ? "sent" : "pending_verify";
+        saveQueue(q);
+        if (state === "sent") {
+          setSubmitStatus("ok", `Copie envoyée (${score}/${total}).`);
+        } else {
+          setSubmitStatus("warn", `Copie sauvegardée localement et transmise en mode opaque (no-cors) (${score}/${total}). Confirmez la ligne dans l'onglet Copies du Google Sheet.`);
+        }
+      } catch (err) {
+        setSubmitStatus("err", `Envoi impossible (${err.message}). La copie est conservée localement : ne fermez pas l'onglet sans utiliser "Réessayer l'envoi en attente" ou "Télécharger un reçu JSON".`);
+      }
+    });
+
+    document.getElementById("retryQueueBtn").addEventListener("click", flushQueue);
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const { score, total } = computeScore();
+      const data = {
+        exportedAt: new Date().toISOString(),
+        studentName: document.getElementById("studentName").value.trim(),
+        studentClass: document.getElementById("studentClass").value.trim(),
+        score,
+        maxScore: total,
+        locked: draft.locked,
+        answers: draft.answers
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "recu_tp_cuve_ondes.json";
+      a.click();
+    });
+
+    function renderSubmissions() {
+      const tbody = document.getElementById("submissionsBody");
+      const queue = loadQueue();
+      tbody.innerHTML = "";
+      queue.forEach(item => {
+        const p = item.payload || {};
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${(p.submittedAt || "").replace("T", " ").slice(0, 19)}</td>
+          <td>${p.studentName || ""}</td>
+          <td>${p.studentClass || ""}</td>
+          <td>${p.score ?? 0} / ${p.maxScore ?? 21}</td>
+          <td>${item.delivery}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("unlockTeacherBtn").addEventListener("click", () => {
+      const pass = document.getElementById("teacherPass").value;
+      if (pass !== cfg.teacherPass) {
+        alert("Mot de passe incorrect.");
+        return;
+      }
+      document.getElementById("teacherGate").classList.add("hidden");
+      document.getElementById("teacherPanel").classList.remove("hidden");
+      document.getElementById("webhookUrlInput").value = cfg.webhookUrl;
+      renderSubmissions();
+    });
+
+    document.getElementById("lockTeacherBtn").addEventListener("click", () => {
+      document.getElementById("teacherPanel").classList.add("hidden");
+      document.getElementById("teacherGate").classList.remove("hidden");
+      document.getElementById("teacherPass").value = "";
+    });
+
+    document.getElementById("saveConfigBtn").addEventListener("click", () => {
+      const url = document.getElementById("webhookUrlInput").value.trim();
+      const newPass = document.getElementById("newPassInput").value;
+      if (url) cfg.webhookUrl = url;
+      if (newPass) cfg.teacherPass = newPass;
+      saveCfg(cfg);
+      document.getElementById("newPassInput").value = "";
+      alert("Configuration enregistrée sur cet appareil.");
+    });
+
+    document.getElementById("clearQueueBtn").addEventListener("click", () => {
+      if (!confirm("Vider la file locale sur cet appareil ?")) return;
+      saveQueue([]);
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const queue = loadQueue();
+      const rows = [["Horodatage", "Nom", "Classe", "Score", "Score_Max", "Etat_Envoi"]];
+      queue.forEach(item => {
+        const p = item.payload || {};
+        rows.push([p.submittedAt || "", p.studentName || "", p.studentClass || "", p.score ?? 0, p.maxScore ?? 21, item.delivery]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("
+");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "copies_cuve_ondes.csv";
+      a.click();
+    });
+
+    document.getElementById("studentName").value = draft.studentName || "";
+    document.getElementById("studentClass").value = draft.studentClass || "";
+    document.getElementById("studentName").addEventListener("input", e => { draft.studentName = e.target.value; saveDraft(draft); });
+    document.getElementById("studentClass").addEventListener("input", e => { draft.studentClass = e.target.value; saveDraft(draft); });
+
+    renderSections();
+    updatePills();
+  </script>
+</body>
+</html>
