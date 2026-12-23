@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TP de Physique : La cuve à ondes</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #142033;
+      --muted: #52627a;
+      --primary: #0f4c81;
+      --primary-hover: #0a365c;
+      --accent: #0d9488;
+      --danger: #b91c1c;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --border: #d9e2ec;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f4c81, #1e3a5f);
+      color: #fff;
+      padding: 24px 16px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+    header h1 { margin: 0 0 6px; font-size: 1.65rem; }
+    header p { margin: 0; opacity: 0.92; font-size: 0.98rem; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+    main { padding: 24px 0 64px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.95rem; }
+    input[type="text"], input[type="password"], input[type="url"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    .video-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0b1320;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 12px 0 8px;
+    }
+    .video-box iframe { width: 100%; height: 100%; border: 0; }
+    .video-fallback {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .video-fallback a { color: var(--primary); font-weight: 600; text-decoration: none; }
+    .video-fallback a:hover { text-decoration: underline; }
+    .q-block { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
+    .q-title { font-weight: 700; margin-bottom: 10px; }
+    .choices { display: grid; gap: 8px; }
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      background: #fff;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .choice:hover { border-color: var(--primary); background: #f0f6fc; }
+    .choice input { margin: 0; }
+    .choice.selected { border-color: var(--primary); background: #e6f0fa; font-weight: 600; }
+    .choice.correct { border-color: var(--ok-border); background: var(--ok-bg); }
+    .choice.wrong { border-color: var(--danger); background: #fef2f2; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      font-weight: 700;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .section-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.secondary:hover:not(:disabled) { background: #cbd5e1; }
+    button.success { background: var(--accent); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.94rem;
+      border: 1px solid transparent;
+    }
+    .status-ok { background: var(--ok-bg); border-color: var(--ok-border); color: #065f46; }
+    .status-warn { background: var(--warn-bg); border-color: var(--warn-border); color: #92400e; }
+    .status-err { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .locked-tag {
+      display: inline-block;
+      background: #0f4c81;
+      color: #fff;
+      font-size: 0.82rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .feedback { margin-top: 6px; font-size: 0.9rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    .hidden { display: none; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>TP de Physique : La cuve à ondes</h1>
+      <p>Visionnez chaque vidéo, répondez aux QCM, verrouillez chaque section puis envoyez votre copie.</p>
+      <div class="topbar">
+        <span class="pill" id="progressPill">Sections verrouillées : 0 / 7</span>
+        <span class="pill" id="queuePill">En attente d'envoi : 0</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="envNotice" class="status-banner status-warn hidden"></div>
+
+    <section class="card" aria-label="Identité du participant">
+      <h2>Informations du participant</h2>
+      <div class="grid-2">
+        <div>
+          <label for="studentName">Prénom</label>
+          <input id="studentName" type="text" placeholder="Ex. William" autocomplete="name" />
+        </div>
+        <div>
+          <label for="studentClass">Classe</label>
+          <input id="studentClass" type="text" placeholder="Ex. 6G1" />
+        </div>
+      </div>
+    </section>
+
+    <div id="sectionsContainer">
+      <section class="card" data-section-id="s1" data-section-index="0">
+        <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;">1. Principe de la cuve à ondes</h2>
+          <span class="locked-tag hidden" data-locked-badge>Verrouillée</span>
+        </div>
+        <div class="video-box">
+          <iframe src="https://www.youtube-nocookie.com/embed/v_KI5fWclxY" title="1. Principe de la cuve à ondes" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-fallback"><a href="https://www.youtube.com/watch?v=v_KI5fWclxY" target="_blank" rel="noopener noreferrer">Ouvrir la vidéo sur YouTube dans un nouvel onglet</a></div>
+        <div class="q-block" data-q-key="0_0" data-answer="0">
+          <div class="q-title">Q1. Comment est générée la perturbation à la surface de l'eau ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_0_0" value="0" /><span class="badge">A</span><span>Par un haut-parleur raccordé à un tuyau de cuivre</span></label>
+            <label class="choice"><input type="radio" name="q_0_0" value="1" /><span class="badge">B</span><span>Par un aimant sous le bac</span></label>
+            <label class="choice"><input type="radio" name="q_0_0" value="2" /><span class="badge">C</span><span>Par une résistance chauffante</span></label>
+            <label class="choice"><input type="radio" name="q_0_0" value="3" /><span class="badge">D</span><span>Par un ventilateur latéral</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — La variation de pression produite par le haut-parleur crée la vague.</div>
+        </div>
+        <div class="q-block" data-q-key="0_1" data-answer="1">
+          <div class="q-title">Q2. Quel rôle jouent les crêtes et les creux de la vague vis-à-vis de la lumière ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_0_1" value="0" /><span class="badge">A</span><span>Ils absorbent toute la lumière</span></label>
+            <label class="choice"><input type="radio" name="q_0_1" value="1" /><span class="badge">B</span><span>Ils agissent comme des lentilles convergentes ou divergentes</span></label>
+            <label class="choice"><input type="radio" name="q_0_1" value="2" /><span class="badge">C</span><span>Ils polarisent la lumière</span></label>
+            <label class="choice"><input type="radio" name="q_0_1" value="3" /><span class="badge">D</span><span>Ils bloquent le miroir</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : B — La surface ondulée dévie la lumière vers l'écran dépoli.</div>
+        </div>
+        <div class="q-block" data-q-key="0_2" data-answer="1">
+          <div class="q-title">Q3. Sur l'écran dépoli, à quoi correspondent les zones claires ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_0_2" value="0" /><span class="badge">A</span><span>Aux creux</span></label>
+            <label class="choice"><input type="radio" name="q_0_2" value="1" /><span class="badge">B</span><span>Aux crêtes</span></label>
+            <label class="choice"><input type="radio" name="q_0_2" value="2" /><span class="badge">C</span><span>À l'eau immobile</span></label>
+            <label class="choice"><input type="radio" name="q_0_2" value="3" /><span class="badge">D</span><span>Aux bords du bac</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : B — Les crêtes produisent des zones claires et les creux des zones sombres.</div>
+        </div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
+      </section>
+
+      <section class="card" data-section-id="s2" data-section-index="1">
+        <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;">2. La source ponctuelle</h2>
+          <span class="locked-tag hidden" data-locked-badge>Verrouillée</span>
+        </div>
+        <div class="video-box">
+          <iframe src="https://www.youtube-nocookie.com/embed/-u1aqklJ6bA" title="2. La source ponctuelle" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-fallback"><a href="https://www.youtube.com/watch?v=-u1aqklJ6bA" target="_blank" rel="noopener noreferrer">Ouvrir la vidéo sur YouTube dans un nouvel onglet</a></div>
+        <div class="q-block" data-q-key="1_0" data-answer="1">
+          <div class="q-title">Q1. Quelle forme ont les fronts d'onde d'une source ponctuelle ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_1_0" value="0" /><span class="badge">A</span><span>Des segments parallèles</span></label>
+            <label class="choice"><input type="radio" name="q_1_0" value="1" /><span class="badge">B</span><span>Des cercles concentriques</span></label>
+            <label class="choice"><input type="radio" name="q_1_0" value="2" /><span class="badge">C</span><span>Des spirales carrées</span></label>
+            <label class="choice"><input type="radio" name="q_1_0" value="3" /><span class="badge">D</span><span>Des points fixes</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : B — Une source ponctuelle émet des fronts d'onde circulaires.</div>
+        </div>
+        <div class="q-block" data-q-key="1_1" data-answer="1">
+          <div class="q-title">Q2. Que vaut la relation entre longueur d'onde (λ), fréquence (f) et vitesse (v) ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_1_1" value="0" /><span class="badge">A</span><span>v = λ + f</span></label>
+            <label class="choice"><input type="radio" name="q_1_1" value="1" /><span class="badge">B</span><span>v = λ · f</span></label>
+            <label class="choice"><input type="radio" name="q_1_1" value="2" /><span class="badge">C</span><span>f = v · λ</span></label>
+            <label class="choice"><input type="radio" name="q_1_1" value="3" /><span class="badge">D</span><span>λ = v + f</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : B — La célérité vérifie v = λ · f.</div>
+        </div>
+        <div class="q-block" data-q-key="1_2" data-answer="0">
+          <div class="q-title">Q3. Si la fréquence augmente à vitesse quasi constante, que devient la longueur d'onde ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_1_2" value="0" /><span class="badge">A</span><span>Elle diminue</span></label>
+            <label class="choice"><input type="radio" name="q_1_2" value="1" /><span class="badge">B</span><span>Elle augmente</span></label>
+            <label class="choice"><input type="radio" name="q_1_2" value="2" /><span class="badge">C</span><span>Elle devient nulle</span></label>
+            <label class="choice"><input type="radio" name="q_1_2" value="3" /><span class="badge">D</span><span>Elle double toujours</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — λ = v / f diminue lorsque f augmente.</div>
+        </div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
+      </section>
+
+      <section class="card" data-section-id="s3" data-section-index="2">
+        <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;">3. La source linéaire</h2>
+          <span class="locked-tag hidden" data-locked-badge>Verrouillée</span>
+        </div>
+        <div class="video-box">
+          <iframe src="https://www.youtube-nocookie.com/embed/QAx7HlNts_Q" title="3. La source linéaire" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-fallback"><a href="https://www.youtube.com/watch?v=QAx7HlNts_Q" target="_blank" rel="noopener noreferrer">Ouvrir la vidéo sur YouTube dans un nouvel onglet</a></div>
+        <div class="q-block" data-q-key="2_0" data-answer="1">
+          <div class="q-title">Q1. Quel type d'onde obtient-on avec un élément rectiligne sur toute la largeur ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_2_0" value="0" /><span class="badge">A</span><span>Une onde sphérique</span></label>
+            <label class="choice"><input type="radio" name="q_2_0" value="1" /><span class="badge">B</span><span>Une onde plane</span></label>
+            <label class="choice"><input type="radio" name="q_2_0" value="2" /><span class="badge">C</span><span>Une onde stationnaire</span></label>
+            <label class="choice"><input type="radio" name="q_2_0" value="3" /><span class="badge">D</span><span>Une onde sonore nulle</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : B — Les fronts d'onde sont des segments de droite : c'est une onde plane.</div>
+        </div>
+        <div class="q-block" data-q-key="2_1" data-answer="1">
+          <div class="q-title">Q2. Comment est orientée la direction de propagation par rapport aux fronts d'onde ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_2_1" value="0" /><span class="badge">A</span><span>Parallèle</span></label>
+            <label class="choice"><input type="radio" name="q_2_1" value="1" /><span class="badge">B</span><span>Perpendiculaire</span></label>
+            <label class="choice"><input type="radio" name="q_2_1" value="2" /><span class="badge">C</span><span>Confondue</span></label>
+            <label class="choice"><input type="radio" name="q_2_1" value="3" /><span class="badge">D</span><span>Aléatoire</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : B — La propagation est perpendiculaire aux fronts d'onde.</div>
+        </div>
+        <div class="q-block" data-q-key="2_2" data-answer="0">
+          <div class="q-title">Q3. Comment réduire la longueur d'onde d'une onde plane ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_2_2" value="0" /><span class="badge">A</span><span>En augmentant la fréquence</span></label>
+            <label class="choice"><input type="radio" name="q_2_2" value="1" /><span class="badge">B</span><span>En vidant l'eau</span></label>
+            <label class="choice"><input type="radio" name="q_2_2" value="2" /><span class="badge">C</span><span>En inclinant l'écran</span></label>
+            <label class="choice"><input type="radio" name="q_2_2" value="3" /><span class="badge">D</span><span>En coupant la lampe</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — Comme pour la source ponctuelle, augmenter f diminue λ.</div>
+        </div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
+      </section>
+
+      <section class="card" data-section-id="s4" data-section-index="3">
+        <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;">4. La réflexion</h2>
+          <span class="locked-tag hidden" data-locked-badge>Verrouillée</span>
+        </div>
+        <div class="video-box">
+          <iframe src="https://www.youtube-nocookie.com/embed/IGA-lrnYdq8" title="4. La réflexion" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-fallback"><a href="https://www.youtube.com/watch?v=IGA-lrnYdq8" target="_blank" rel="noopener noreferrer">Ouvrir la vidéo sur YouTube dans un nouvel onglet</a></div>
+        <div class="q-block" data-q-key="3_0" data-answer="0">
+          <div class="q-title">Q1. Que compare-t-on lors de la réflexion sur un obstacle ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_3_0" value="0" /><span class="badge">A</span><span>L'angle d'incidence et l'angle de réflexion</span></label>
+            <label class="choice"><input type="radio" name="q_3_0" value="1" /><span class="badge">B</span><span>La masse et le volume</span></label>
+            <label class="choice"><input type="radio" name="q_3_0" value="2" /><span class="badge">C</span><span>La couleur et la densité</span></label>
+            <label class="choice"><input type="radio" name="q_3_0" value="3" /><span class="badge">D</span><span>La pression et la température</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — L'angle de réflexion est égal à l'angle d'incidence.</div>
+        </div>
+        <div class="q-block" data-q-key="3_1" data-answer="0">
+          <div class="q-title">Q2. Que devient la longueur d'onde après réflexion ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_3_1" value="0" /><span class="badge">A</span><span>Elle ne change pas</span></label>
+            <label class="choice"><input type="radio" name="q_3_1" value="1" /><span class="badge">B</span><span>Elle est divisée par 10</span></label>
+            <label class="choice"><input type="radio" name="q_3_1" value="2" /><span class="badge">C</span><span>Elle devient négative</span></label>
+            <label class="choice"><input type="radio" name="q_3_1" value="3" /><span class="badge">D</span><span>Elle disparaît</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — La réflexion modifie la direction, pas la longueur d'onde.</div>
+        </div>
+        <div class="q-block" data-q-key="3_2" data-answer="0">
+          <div class="q-title">Q3. À quoi correspond un faisceau lumineux parallèle dans cette analogie ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_3_2" value="0" /><span class="badge">A</span><span>À une onde plane</span></label>
+            <label class="choice"><input type="radio" name="q_3_2" value="1" /><span class="badge">B</span><span>À un point source</span></label>
+            <label class="choice"><input type="radio" name="q_3_2" value="2" /><span class="badge">C</span><span>À une absorption totale</span></label>
+            <label class="choice"><input type="radio" name="q_3_2" value="3" /><span class="badge">D</span><span>À une diffraction nulle</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — Un faisceau parallèle correspond à une onde plane.</div>
+        </div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
+      </section>
+
+      <section class="card" data-section-id="s5" data-section-index="4">
+        <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;">5. La réfraction</h2>
+          <span class="locked-tag hidden" data-locked-badge>Verrouillée</span>
+        </div>
+        <div class="video-box">
+          <iframe src="https://www.youtube-nocookie.com/embed/_i3qQ42kZjc" title="5. La réfraction" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-fallback"><a href="https://www.youtube.com/watch?v=_i3qQ42kZjc" target="_blank" rel="noopener noreferrer">Ouvrir la vidéo sur YouTube dans un nouvel onglet</a></div>
+        <div class="q-block" data-q-key="4_0" data-answer="0">
+          <div class="q-title">Q1. Comment réduit-on la profondeur de l'eau dans la cuve ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_4_0" value="0" /><span class="badge">A</span><span>En plaçant un morceau de plexiglace</span></label>
+            <label class="choice"><input type="radio" name="q_4_0" value="1" /><span class="badge">B</span><span>En ajoutant du sel</span></label>
+            <label class="choice"><input type="radio" name="q_4_0" value="2" /><span class="badge">C</span><span>En tournant le miroir</span></label>
+            <label class="choice"><input type="radio" name="q_4_0" value="3" /><span class="badge">D</span><span>En retirant le haut-parleur</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — La plaque de plexiglace diminue localement la profondeur.</div>
+        </div>
+        <div class="q-block" data-q-key="4_1" data-answer="0">
+          <div class="q-title">Q2. Quelle grandeur reste constante lors du passage dans une zone moins profonde ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_4_1" value="0" /><span class="badge">A</span><span>La fréquence f</span></label>
+            <label class="choice"><input type="radio" name="q_4_1" value="1" /><span class="badge">B</span><span>La vitesse v</span></label>
+            <label class="choice"><input type="radio" name="q_4_1" value="2" /><span class="badge">C</span><span>La longueur d'onde λ</span></label>
+            <label class="choice"><input type="radio" name="q_4_1" value="3" /><span class="badge">D</span><span>L'angle de réfraction</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — La fréquence est imposée par la source et reste constante.</div>
+        </div>
+        <div class="q-block" data-q-key="4_2" data-answer="0">
+          <div class="q-title">Q3. Lorsque la vitesse diminue au passage sur le plexiglace, que fait λ ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_4_2" value="0" /><span class="badge">A</span><span>Elle diminue</span></label>
+            <label class="choice"><input type="radio" name="q_4_2" value="1" /><span class="badge">B</span><span>Elle augmente</span></label>
+            <label class="choice"><input type="radio" name="q_4_2" value="2" /><span class="badge">C</span><span>Elle reste infinie</span></label>
+            <label class="choice"><input type="radio" name="q_4_2" value="3" /><span class="badge">D</span><span>Elle change de signe</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — λ = v / f diminue en même temps que v.</div>
+        </div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
+      </section>
+
+      <section class="card" data-section-id="s6" data-section-index="5">
+        <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;">6. La diffraction</h2>
+          <span class="locked-tag hidden" data-locked-badge>Verrouillée</span>
+        </div>
+        <div class="video-box">
+          <iframe src="https://www.youtube-nocookie.com/embed/frJqTEwTdOk" title="6. La diffraction" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-fallback"><a href="https://www.youtube.com/watch?v=frJqTEwTdOk" target="_blank" rel="noopener noreferrer">Ouvrir la vidéo sur YouTube dans un nouvel onglet</a></div>
+        <div class="q-block" data-q-key="5_0" data-answer="0">
+          <div class="q-title">Q1. Qu'appelle-t-on diffraction ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_5_0" value="0" /><span class="badge">A</span><span>Le contournement d'un obstacle ou d'une ouverture par une onde</span></label>
+            <label class="choice"><input type="radio" name="q_5_0" value="1" /><span class="badge">B</span><span>L'évaporation de l'eau</span></label>
+            <label class="choice"><input type="radio" name="q_5_0" value="2" /><span class="badge">C</span><span>La réflexion totale interne</span></label>
+            <label class="choice"><input type="radio" name="q_5_0" value="3" /><span class="badge">D</span><span>L'amplification du son</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — L'onde change de direction en contournant l'obstacle ou l'ouverture.</div>
+        </div>
+        <div class="q-block" data-q-key="5_1" data-answer="0">
+          <div class="q-title">Q2. Que se passe-t-il si l'on réduit la largeur de l'ouverture ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_5_1" value="0" /><span class="badge">A</span><span>La diffraction est plus marquée</span></label>
+            <label class="choice"><input type="radio" name="q_5_1" value="1" /><span class="badge">B</span><span>La diffraction disparaît</span></label>
+            <label class="choice"><input type="radio" name="q_5_1" value="2" /><span class="badge">C</span><span>L'onde s'arrête</span></label>
+            <label class="choice"><input type="radio" name="q_5_1" value="3" /><span class="badge">D</span><span>Les fronts deviennent fixes</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — Plus l'ouverture est étroite (devant λ), plus l'étalement est marqué.</div>
+        </div>
+        <div class="q-block" data-q-key="5_2" data-answer="0">
+          <div class="q-title">Q3. Quel exemple quotidien illustre la diffraction ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_5_2" value="0" /><span class="badge">A</span><span>Entendre un son venant d'une rue adjacente</span></label>
+            <label class="choice"><input type="radio" name="q_5_2" value="1" /><span class="badge">B</span><span>Voir son reflet dans un miroir</span></label>
+            <label class="choice"><input type="radio" name="q_5_2" value="2" /><span class="badge">C</span><span>Peser un solide</span></label>
+            <label class="choice"><input type="radio" name="q_5_2" value="3" /><span class="badge">D</span><span>Mesurer une tension</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — Les ondes sonores contournent les coins de rues.</div>
+        </div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
+      </section>
+
+      <section class="card" data-section-id="s7" data-section-index="6">
+        <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="margin:0;">7. Les interférences</h2>
+          <span class="locked-tag hidden" data-locked-badge>Verrouillée</span>
+        </div>
+        <div class="video-box">
+          <iframe src="https://www.youtube-nocookie.com/embed/LCTR2ggU-HE" title="7. Les interférences" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-fallback"><a href="https://www.youtube.com/watch?v=LCTR2ggU-HE" target="_blank" rel="noopener noreferrer">Ouvrir la vidéo sur YouTube dans un nouvel onglet</a></div>
+        <div class="q-block" data-q-key="6_0" data-answer="0">
+          <div class="q-title">Q1. Quand observe-t-on un renforcement (interférence constructive) ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_6_0" value="0" /><span class="badge">A</span><span>Quand deux crêtes (ou deux creux) se superposent</span></label>
+            <label class="choice"><input type="radio" name="q_6_0" value="1" /><span class="badge">B</span><span>Quand l'eau est coupée</span></label>
+            <label class="choice"><input type="radio" name="q_6_0" value="2" /><span class="badge">C</span><span>Quand il n'y a qu'une source</span></label>
+            <label class="choice"><input type="radio" name="q_6_0" value="3" /><span class="badge">D</span><span>Quand la lampe est éteinte</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — Les amplitudes s'ajoutent en phase.</div>
+        </div>
+        <div class="q-block" data-q-key="6_1" data-answer="0">
+          <div class="q-title">Q2. Que se passe-t-il lorsqu'une crête rencontre un creux de même amplitude ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_6_1" value="0" /><span class="badge">A</span><span>Compensation / repos relatif</span></label>
+            <label class="choice"><input type="radio" name="q_6_1" value="1" /><span class="badge">B</span><span>Explosion de la cuve</span></label>
+            <label class="choice"><input type="radio" name="q_6_1" value="2" /><span class="badge">C</span><span>Doublement de la fréquence</span></label>
+            <label class="choice"><input type="radio" name="q_6_1" value="3" /><span class="badge">D</span><span>Changement de couleur</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — L'interférence destructive atténue ou annule l'oscillation.</div>
+        </div>
+        <div class="q-block" data-q-key="6_2" data-answer="0">
+          <div class="q-title">Q3. Quelle forme géométrique dessinent les zones au repos ?</div>
+          <div class="choices" role="radiogroup">
+            <label class="choice"><input type="radio" name="q_6_2" value="0" /><span class="badge">A</span><span>Des hyperboles</span></label>
+            <label class="choice"><input type="radio" name="q_6_2" value="1" /><span class="badge">B</span><span>Des triangles</span></label>
+            <label class="choice"><input type="radio" name="q_6_2" value="2" /><span class="badge">C</span><span>Des carrés</span></label>
+            <label class="choice"><input type="radio" name="q_6_2" value="3" /><span class="badge">D</span><span>Des droites parallèles</span></label>
+          </div>
+          <div class="feedback hidden" data-explain>Correction : A — Les lignes nodales forment des hyperboles.</div>
+        </div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
+      </section>
+    </div>
+
+    <section class="card" id="submitSection">
+      <h2>Remise finale de la copie</h2>
+      <p id="submitHint">Verrouillez les 7 sections pour activer l'envoi final.</p>
+      <div class="actions-row">
+        <button id="submitBtn" type="button" disabled>Envoyer mes réponses</button>
+        <button id="retryQueueBtn" type="button" class="secondary">Réessayer l'envoi en attente</button>
+        <button id="exportJsonBtn" type="button" class="secondary">Télécharger un reçu JSON</button>
+      </div>
+      <div id="submitStatus" class="status-banner hidden"></div>
+    </section>
+
+    <section class="card" id="teacherSection">
+      <h2>Tableau de bord professeur</h2>
+      <div id="teacherGate">
+        <div class="grid-2">
+          <div>
+            <label for="teacherPass">Mot de passe professeur</label>
+            <input id="teacherPass" type="password" placeholder="Mot de passe" />
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:8px;">
+            <button id="unlockTeacherBtn" type="button">Accéder au tableau de bord</button>
+          </div>
+        </div>
+        <p class="feedback">Mot de passe par défaut : <code>prof2026</code> (modifiable après connexion).</p>
+      </div>
+
+      <div id="teacherPanel" class="hidden">
+        <div class="actions-row">
+          <button id="exportCsvBtn" type="button" class="success">Exporter CSV (copies locales)</button>
+          <button id="clearQueueBtn" type="button" class="secondary">Vider la file locale</button>
+          <button id="lockTeacherBtn" type="button" class="secondary">Verrouiller le tableau</button>
+        </div>
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <label for="webhookUrlInput">URL Google Apps Script (/exec)</label>
+            <input id="webhookUrlInput" type="url" />
+          </div>
+          <div>
+            <label for="newPassInput">Nouveau mot de passe professeur</label>
+            <input id="newPassInput" type="password" placeholder="Laisser vide pour conserver" />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button id="saveConfigBtn" type="button">Enregistrer la configuration</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Nom</th>
+                <th>Classe</th>
+                <th>Score</th>
+                <th>État d'envoi</th>
+              </tr>
+            </thead>
+            <tbody id="submissionsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwEoacdMle8ELLU0Pn6Q78hD7SzrrSENz0alVOQv1VrvTuoiK4B7xhr7Sjocv33mWgEcw/exec";
+      const STORAGE_KEY_CFG = "cuve_ondes_cfg_v4";
+      const STORAGE_KEY_QUEUE = "cuve_ondes_queue_v4";
+      const STORAGE_KEY_DRAFT = "cuve_ondes_draft_v4";
+
+      const memStore = { cfg: {}, queue: [], draft: {} };
+      let storageAvailable = true;
+
+      function readStore(key, fallback) {
+        if (!storageAvailable) return memStore[key] ?? fallback;
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          storageAvailable = false;
+          return memStore[key] ?? fallback;
+        }
+      }
+      function writeStore(key, val) {
+        memStore[key] = val;
+        if (!storageAvailable) return;
+        try {
+          window.localStorage.setItem(key, JSON.stringify(val));
+        } catch {
+          storageAvailable = false;
+        }
+      }
+
+      function loadCfg() {
+        const raw = readStore(STORAGE_KEY_CFG, {});
+        return {
+          webhookUrl: raw.webhookUrl || DEFAULT_WEBHOOK_URL,
+          teacherPass: raw.teacherPass || "prof2026"
+        };
+      }
+      function saveCfg(c) { writeStore(STORAGE_KEY_CFG, c); }
+      function loadQueue() {
+        const q = readStore(STORAGE_KEY_QUEUE, []);
+        return Array.isArray(q) ? q : [];
+      }
+      function saveQueue(q) {
+        writeStore(STORAGE_KEY_QUEUE, q);
+        updatePills();
+        renderSubmissions();
+      }
+      function loadDraft() {
+        const d = readStore(STORAGE_KEY_DRAFT, {});
+        return {
+          studentName: d.studentName || "",
+          studentClass: d.studentClass || "",
+          answers: d.answers && typeof d.answers === "object" ? d.answers : {},
+          locked: d.locked && typeof d.locked === "object" ? d.locked : {}
+        };
+      }
+      function saveDraft(d) { writeStore(STORAGE_KEY_DRAFT, d); }
+
+      let cfg = loadCfg();
+      let draft = loadDraft();
+
+      function showEnvNotice() {
+        const box = document.getElementById("envNotice");
+        const messages = [];
+        if (window.location.protocol === "file:") {
+          messages.push("Ouverture en fichier local (file://) : certains navigateurs bloquent les lecteurs YouTube intégrés. Publiez sur GitHub Pages ou lancez un serveur local (ex. python -m http.server).");
+        }
+        if (!storageAvailable) {
+          messages.push("Stockage local bloqué par le navigateur : la sauvegarde temporaire reste active en mémoire pendant cette session.");
+        }
+        if (messages.length) {
+          box.textContent = messages.join(" ");
+          box.classList.remove("hidden");
+        }
+      }
+
+      function getSections() {
+        return Array.from(document.querySelectorAll("#sectionsContainer > section.card"));
+      }
+
+      function syncSectionsUI() {
+        const sections = getSections();
+        sections.forEach(sec => {
+          const secId = sec.dataset.sectionId;
+          const isLocked = !!draft.locked[secId];
+          const badge = sec.querySelector("[data-locked-badge]");
+          if (badge) badge.classList.toggle("hidden", !isLocked);
+
+          const lockBtn = sec.querySelector(".lock-btn");
+          if (lockBtn) {
+            lockBtn.disabled = isLocked;
+            lockBtn.textContent = isLocked ? "Section verrouillée" : "Corriger";
+          }
+
+          sec.querySelectorAll(".q-block").forEach(qBlock => {
+            const key = qBlock.dataset.qKey;
+            const answer = Number(qBlock.dataset.answer);
+            const chosen = draft.answers[key];
+            const explain = qBlock.querySelector("[data-explain]");
+            if (explain) explain.classList.toggle("hidden", !isLocked);
+
+            qBlock.querySelectorAll("label.choice").forEach(label => {
+              const input = label.querySelector("input[type='radio']");
+              const val = Number(input.value);
+              input.checked = chosen === val;
+              input.disabled = isLocked;
+              label.classList.remove("selected", "correct", "wrong");
+              if (chosen === val) label.classList.add("selected");
+              if (isLocked) {
+                if (val === answer) label.classList.add("correct");
+                else if (chosen === val) label.classList.add("wrong");
+              }
+            });
+          });
+        });
+      }
+
+      function updatePills() {
+        const sections = getSections();
+        const lockedCount = sections.filter(s => !!draft.locked[s.dataset.sectionId]).length;
+        document.getElementById("progressPill").textContent = `Sections verrouillées : ${lockedCount} / ${sections.length}`;
+        const pending = loadQueue().filter(x => x.delivery !== "sent").length;
+        document.getElementById("queuePill").textContent = `En attente d'envoi : ${pending}`;
+        document.getElementById("submitBtn").disabled = lockedCount !== sections.length;
+        document.getElementById("submitHint").textContent =
+          lockedCount === sections.length
+            ? "Toutes les sections sont verrouillées. Vous pouvez envoyer votre copie."
+            : `Verrouillez les ${sections.length - lockedCount} section(s) restante(s) pour activer l'envoi.`;
+      }
+
+      function computeScore() {
+        let score = 0;
+        const qBlocks = Array.from(document.querySelectorAll("#sectionsContainer .q-block"));
+        qBlocks.forEach(qBlock => {
+          const key = qBlock.dataset.qKey;
+          const answer = Number(qBlock.dataset.answer);
+          if (draft.answers[key] === answer) score += 1;
+        });
+        return { score, total: qBlocks.length };
+      }
+
+      function bindInteractions() {
+        document.querySelectorAll("#sectionsContainer input[type='radio']").forEach(input => {
+          input.addEventListener("change", () => {
+            const qBlock = input.closest(".q-block");
+            if (!qBlock) return;
+            const sec = input.closest("section.card");
+            if (sec && draft.locked[sec.dataset.sectionId]) return;
+            draft.answers[qBlock.dataset.qKey] = Number(input.value);
+            saveDraft(draft);
+            syncSectionsUI();
+          });
+        });
+
+        getSections().forEach(sec => {
+          const lockBtn = sec.querySelector(".lock-btn");
+          if (!lockBtn) return;
+          lockBtn.addEventListener("click", () => {
+            const secId = sec.dataset.sectionId;
+            if (draft.locked[secId]) return;
+            const qBlocks = Array.from(sec.querySelectorAll(".q-block"));
+            const missing = qBlocks.some(q => draft.answers[q.dataset.qKey] === undefined);
+            if (missing) {
+              notifyUser("Veuillez répondre à toutes les questions de cette section avant de corriger.");
+              return;
+            }
+            
+            draft.locked[secId] = true;
+            saveDraft(draft);
+            syncSectionsUI();
+            updatePills();
+          });
+        });
+      }
+
+      function notifyUser(msg) {
+        const box = document.getElementById("submitStatus");
+        if (box) {
+          box.className = "status-banner status-warn";
+          box.textContent = msg;
+          box.classList.remove("hidden");
+        }
+      }
+
+      function setSubmitStatus(type, msg) {
+        const box = document.getElementById("submitStatus");
+        box.className = `status-banner status-${type}`;
+        box.textContent = msg;
+        box.classList.remove("hidden");
+      }
+
+      async function sendPayloadToWebhook(url, payload) {
+        const body = JSON.stringify(payload);
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body
+          });
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            if (data && data.ok === false) throw new Error(data.error || "Erreur Apps Script");
+            return "sent";
+          }
+          throw new Error(`HTTP ${res.status}`);
+        } catch {
+          await fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body
+          });
+          return "opaque_sent";
+        }
+      }
+
+      async function flushQueue() {
+        const queue = loadQueue();
+        if (!queue.length) {
+          setSubmitStatus("warn", "Aucune copie en attente dans la file locale.");
+          return;
+        }
+        let updated = false;
+        for (const item of queue) {
+          if (item.delivery === "sent") continue;
+          try {
+            const state = await sendPayloadToWebhook(cfg.webhookUrl, item.payload);
+            item.delivery = state === "sent" ? "sent" : "pending_verify";
+            item.lastAttempt = new Date().toISOString();
+            updated = true;
+          } catch {
+            item.lastAttempt = new Date().toISOString();
+          }
+        }
+        if (updated) saveQueue(queue);
+        const stillPending = loadQueue().filter(x => x.delivery !== "sent").length;
+        if (stillPending === 0) {
+          setSubmitStatus("ok", "Toutes les copies ont été transmises.");
+        } else {
+          setSubmitStatus("warn", "Envoi transmis en mode opaque (no-cors) ou en attente : vérifiez l'onglet Copies de votre Google Sheet.");
+        }
+      }
+
+      document.getElementById("submitBtn").addEventListener("click", async () => {
+        const studentName = document.getElementById("studentName").value.trim();
+        const studentClass = document.getElementById("studentClass").value.trim();
+        if (!studentName || !studentClass) {
+          notifyUser("Veuillez renseigner votre prénom et votre classe en haut du formulaire.");
+          return;
+        }
+        const { score, total } = computeScore();
+        const payload = {
+          submittedAt: new Date().toISOString(),
+          studentName,
+          studentClass,
+          score,
+          maxScore: total,
+          status: "submitted",
+          lockedSections: getSections().map(s => s.dataset.sectionId),
+          answers: draft.answers,
+          userAgent: navigator.userAgent
+        };
+
+        const queue = loadQueue();
+        const entry = {
+          id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+          delivery: "queued",
+          payload
+        };
+        queue.unshift(entry);
+        saveQueue(queue);
+
+        try {
+          const state = await sendPayloadToWebhook(cfg.webhookUrl, payload);
+          const q = loadQueue();
+          const found = q.find(x => x.id === entry.id);
+          if (found) found.delivery = state === "sent" ? "sent" : "pending_verify";
+          saveQueue(q);
+          if (state === "sent") {
+            setSubmitStatus("ok", `Copie envoyée (${score}/${total}).`);
+          } else {
+            setSubmitStatus("warn", `Copie sauvegardée localement et transmise en mode opaque (no-cors) (${score}/${total}). Confirmez la ligne dans l'onglet Copies du Google Sheet.`);
+          }
+        } catch (err) {
+          setSubmitStatus("err", `Envoi impossible (${err.message}). La copie est conservée localement : ne fermez pas l'onglet sans utiliser "Réessayer l'envoi en attente" ou "Télécharger un reçu JSON".`);
+        }
+      });
+
+      document.getElementById("retryQueueBtn").addEventListener("click", flushQueue);
+
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const { score, total } = computeScore();
+        const data = {
+          exportedAt: new Date().toISOString(),
+          studentName: document.getElementById("studentName").value.trim(),
+          studentClass: document.getElementById("studentClass").value.trim(),
+          score,
+          maxScore: total,
+          locked: draft.locked,
+          answers: draft.answers
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "recu_tp_cuve_ondes.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      function renderSubmissions() {
+        const tbody = document.getElementById("submissionsBody");
+        const queue = loadQueue();
+        tbody.innerHTML = "";
+        queue.forEach(item => {
+          const p = item.payload || {};
+          const tr = document.createElement("tr");
+          const cells = [
+            (p.submittedAt || "").replace("T", " ").slice(0, 19),
+            p.studentName || "",
+            p.studentClass || "",
+            `${p.score ?? 0} / ${p.maxScore ?? 21}`,
+            item.delivery || ""
+          ];
+          cells.forEach(val => {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("unlockTeacherBtn").addEventListener("click", () => {
+        const pass = document.getElementById("teacherPass").value;
+        if (pass !== cfg.teacherPass) {
+          notifyUser("Mot de passe professeur incorrect.");
+          return;
+        }
+        document.getElementById("teacherGate").classList.add("hidden");
+        document.getElementById("teacherPanel").classList.remove("hidden");
+        document.getElementById("webhookUrlInput").value = cfg.webhookUrl;
+        renderSubmissions();
+      });
+
+      document.getElementById("lockTeacherBtn").addEventListener("click", () => {
+        document.getElementById("teacherPanel").classList.add("hidden");
+        document.getElementById("teacherGate").classList.remove("hidden");
+        document.getElementById("teacherPass").value = "";
+      });
+
+      document.getElementById("saveConfigBtn").addEventListener("click", () => {
+        const url = document.getElementById("webhookUrlInput").value.trim();
+        const newPass = document.getElementById("newPassInput").value;
+        if (url) cfg.webhookUrl = url;
+        if (newPass) cfg.teacherPass = newPass;
+        saveCfg(cfg);
+        document.getElementById("newPassInput").value = "";
+        alert("Configuration enregistrée sur cet appareil.");
+      });
+
+      document.getElementById("clearQueueBtn").addEventListener("click", () => {
+        if (!confirm("Vider la file locale sur cet appareil ?")) return;
+        saveQueue([]);
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const queue = loadQueue();
+        const rows = [["Horodatage", "Nom", "Classe", "Score", "Score_Max", "Etat_Envoi"]];
+        queue.forEach(item => {
+          const p = item.payload || {};
+          rows.push([p.submittedAt || "", p.studentName || "", p.studentClass || "", p.score ?? 0, p.maxScore ?? 21, item.delivery]);
+        });
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "copies_cuve_ondes.csv";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      document.getElementById("studentName").value = draft.studentName;
+      document.getElementById("studentClass").value = draft.studentClass;
+      document.getElementById("studentName").addEventListener("input", e => { draft.studentName = e.target.value; saveDraft(draft); });
+      document.getElementById("studentClass").addEventListener("input", e => { draft.studentClass = e.target.value; saveDraft(draft); });
+
+      showEnvNotice();
+      bindInteractions();
+      syncSectionsUI();
+      updatePills();
+    })();
+  </script>
+</body>
+</html>
