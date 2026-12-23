@@ -251,7 +251,7 @@
           </div>
           <div class="feedback hidden" data-explain>Correction : B — Les crêtes produisent des zones claires et les creux des zones sombres.</div>
         </div>
-        <div class="section-footer"><button type="button" class="lock-btn">Corriger et verrouiller cette section</button></div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
       </section>
 
       <section class="card" data-section-id="s2" data-section-index="1">
@@ -293,7 +293,7 @@
           </div>
           <div class="feedback hidden" data-explain>Correction : A — λ = v / f diminue lorsque f augmente.</div>
         </div>
-        <div class="section-footer"><button type="button" class="lock-btn">Corriger et verrouiller cette section</button></div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
       </section>
 
       <section class="card" data-section-id="s3" data-section-index="2">
@@ -335,7 +335,7 @@
           </div>
           <div class="feedback hidden" data-explain>Correction : A — Comme pour la source ponctuelle, augmenter f diminue λ.</div>
         </div>
-        <div class="section-footer"><button type="button" class="lock-btn">Corriger et verrouiller cette section</button></div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
       </section>
 
       <section class="card" data-section-id="s4" data-section-index="3">
@@ -377,7 +377,7 @@
           </div>
           <div class="feedback hidden" data-explain>Correction : A — Un faisceau parallèle correspond à une onde plane.</div>
         </div>
-        <div class="section-footer"><button type="button" class="lock-btn">Corriger et verrouiller cette section</button></div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
       </section>
 
       <section class="card" data-section-id="s5" data-section-index="4">
@@ -419,7 +419,7 @@
           </div>
           <div class="feedback hidden" data-explain>Correction : A — λ = v / f diminue en même temps que v.</div>
         </div>
-        <div class="section-footer"><button type="button" class="lock-btn">Corriger et verrouiller cette section</button></div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
       </section>
 
       <section class="card" data-section-id="s6" data-section-index="5">
@@ -461,7 +461,7 @@
           </div>
           <div class="feedback hidden" data-explain>Correction : A — Les ondes sonores contournent les coins de rues.</div>
         </div>
-        <div class="section-footer"><button type="button" class="lock-btn">Corriger et verrouiller cette section</button></div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
       </section>
 
       <section class="card" data-section-id="s7" data-section-index="6">
@@ -503,7 +503,7 @@
           </div>
           <div class="feedback hidden" data-explain>Correction : A — Les lignes nodales forment des hyperboles.</div>
         </div>
-        <div class="section-footer"><button type="button" class="lock-btn">Corriger et verrouiller cette section</button></div>
+        <div class="section-footer"><button type="button" class="lock-btn">Corriger</button></div>
       </section>
     </div>
 
@@ -573,9 +573,9 @@
   <script>
     (function () {
       const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwEoacdMle8ELLU0Pn6Q78hD7SzrrSENz0alVOQv1VrvTuoiK4B7xhr7Sjocv33mWgEcw/exec";
-      const STORAGE_KEY_CFG = "cuve_ondes_cfg_v3";
-      const STORAGE_KEY_QUEUE = "cuve_ondes_queue_v3";
-      const STORAGE_KEY_DRAFT = "cuve_ondes_draft_v3";
+      const STORAGE_KEY_CFG = "cuve_ondes_cfg_v4";
+      const STORAGE_KEY_QUEUE = "cuve_ondes_queue_v4";
+      const STORAGE_KEY_DRAFT = "cuve_ondes_draft_v4";
 
       const memStore = { cfg: {}, queue: [], draft: {} };
       let storageAvailable = true;
@@ -661,7 +661,7 @@
           const lockBtn = sec.querySelector(".lock-btn");
           if (lockBtn) {
             lockBtn.disabled = isLocked;
-            lockBtn.textContent = isLocked ? "Section verrouillée" : "Corriger et verrouiller cette section";
+            lockBtn.textContent = isLocked ? "Section verrouillée" : "Corriger";
           }
 
           sec.querySelectorAll(".q-block").forEach(qBlock => {
@@ -733,16 +733,25 @@
             const qBlocks = Array.from(sec.querySelectorAll(".q-block"));
             const missing = qBlocks.some(q => draft.answers[q.dataset.qKey] === undefined);
             if (missing) {
-              alert("Veuillez répondre à toutes les questions de cette section avant de la verrouiller.");
+              notifyUser("Veuillez répondre à toutes les questions de cette section avant de corriger.");
               return;
             }
-            if (!confirm("Verrouiller définitivement cette section ? Vous ne pourrez plus modifier vos réponses.")) return;
+            
             draft.locked[secId] = true;
             saveDraft(draft);
             syncSectionsUI();
             updatePills();
           });
         });
+      }
+
+      function notifyUser(msg) {
+        const box = document.getElementById("submitStatus");
+        if (box) {
+          box.className = "status-banner status-warn";
+          box.textContent = msg;
+          box.classList.remove("hidden");
+        }
       }
 
       function setSubmitStatus(type, msg) {
@@ -808,7 +817,7 @@
         const studentName = document.getElementById("studentName").value.trim();
         const studentClass = document.getElementById("studentClass").value.trim();
         if (!studentName || !studentClass) {
-          alert("Veuillez renseigner votre nom et votre classe en haut du formulaire.");
+          notifyUser("Veuillez renseigner votre prénom et votre classe en haut du formulaire.");
           return;
         }
         const { score, total } = computeScore();
@@ -897,7 +906,7 @@
       document.getElementById("unlockTeacherBtn").addEventListener("click", () => {
         const pass = document.getElementById("teacherPass").value;
         if (pass !== cfg.teacherPass) {
-          alert("Mot de passe incorrect.");
+          notifyUser("Mot de passe professeur incorrect.");
           return;
         }
         document.getElementById("teacherGate").classList.add("hidden");
@@ -934,8 +943,7 @@
           const p = item.payload || {};
           rows.push([p.submittedAt || "", p.studentName || "", p.studentClass || "", p.score ?? 0, p.maxScore ?? 21, item.delivery]);
         });
-        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("
-");
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
