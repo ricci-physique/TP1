@@ -12,6 +12,8 @@
       --muted: #5a6782;
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
       --ok-bg: #dcfce7;
       --ok-text: #166534;
       --ko-bg: #fee2e2;
@@ -130,6 +132,27 @@
       font-weight: 600;
       cursor: pointer;
     }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border: 0;
+      padding: 0.7rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.danger:hover:not(:disabled) { background: var(--danger-hover); }
+    button.del-btn {
+      background: #fee2e2;
+      color: var(--ko-text);
+      border: 1px solid #fecaca;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button.del-btn:hover:not(:disabled) { background: #fecaca; }
     button.primary:hover:not(:disabled) { background: var(--primary-hover); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .badge {
@@ -149,6 +172,7 @@
     .progress-wrap input[type="range"] { width: 120px; accent-color: var(--primary); pointer-events: none; }
     .hidden { display: none; }
     .muted { color: var(--muted); font-size: 0.9rem; }
+    .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
   </style>
 </head>
 <body>
@@ -211,8 +235,12 @@
         <div id="dashboardContent" class="hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
             <p class="muted" id="dashboardMeta">Chargement des remises...</p>
-            <button class="primary" onclick="loadDashboard()">Actualiser</button>
+            <div class="toolbar">
+              <button class="primary" id="refreshBtn" onclick="loadDashboard()">Actualiser</button>
+              <button class="danger" id="resetTableBtn" onclick="resetDashboardTable()">Réinitialiser le tableau</button>
+            </div>
           </div>
+          <div id="dashboardActionMsg" class="status-msg"></div>
           <div style="overflow-x:auto;">
             <table>
               <thead>
@@ -223,6 +251,7 @@
                   <th>Classe</th>
                   <th>Avancement</th>
                   <th>Score</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="dashboardBody"></tbody>
@@ -235,7 +264,7 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxdgFAf2CwafaDDw9nt0rZeNrLtEK3usXRKxPpJ_Au_CACH20Q5Va_5FEkfivpBr4fy5Q/exec";
-    const PROF_PASSWORD = "prof2026";
+    const PROF_PASSWORD = "dacheletphysique";
     const COOLDOWN_MS = 60 * 1000;
     const LAST_SUBMIT_KEY = "cuve_ondes_last_submit_v1";
 
@@ -399,6 +428,7 @@
     const correctedSections = new Set();
     let identityValidated = false;
     let sessionId = "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    let currentDashboardRows = [];
 
     function computeProgressPct() {
       return Math.round((correctedSections.size / SECTIONS.length) * 100);
@@ -655,9 +685,50 @@
       return str;
     }
 
-    async function loadDashboard() {
+    function renderDashboardRows(rows) {
       const meta = document.getElementById("dashboardMeta");
       const tbody = document.getElementById("dashboardBody");
+      currentDashboardRows = rows;
+      meta.textContent = `${rows.length} participant(s) / remise(s).`;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Aucune remise enregistrée.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const pct = Math.max(0, Math.min(100, Number(r["Avancement"] ?? 0) || 0));
+        const dateFmt = formatDateDDMMYYYY(r["Date"]);
+        const heureFmt = formatTimeHHMM(r["Heure"]);
+        const rowId = r["sessionId"] ?? r["id"] ?? "";
+        const rowIndex = r["rowIndex"] ?? (idx + 2);
+        return `
+          <tr>
+            <td>${escapeHtml(dateFmt)}</td>
+            <td>${escapeHtml(heureFmt)}</td>
+            <td>${escapeHtml(r["Prénom"] ?? "")}</td>
+            <td>${escapeHtml(r["Classe"] ?? "")}</td>
+            <td>
+              <div class="progress-wrap">
+                <input type="range" min="0" max="100" value="${pct}" disabled />
+                <span>${pct}%</span>
+              </div>
+            </td>
+            <td>${escapeHtml(r["Score"] ?? "")}</td>
+            <td>
+              <button class="del-btn" onclick="deleteRow(${idx}, '${escapeHtml(String(rowId))}', ${Number(rowIndex)})">
+                Supprimer
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function loadDashboard() {
+      const meta = document.getElementById("dashboardMeta");
+      const msg = document.getElementById("dashboardActionMsg");
+      msg.textContent = "";
       meta.textContent = "Chargement...";
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?password=${encodeURIComponent(PROF_PASSWORD)}`);
@@ -667,29 +738,73 @@
           return;
         }
         const rows = Array.isArray(data.rows) ? data.rows : [];
-        meta.textContent = `${rows.length} participant(s) / remise(s).`;
-        tbody.innerHTML = rows.map(r => {
-          const pct = Math.max(0, Math.min(100, Number(r["Avancement"] ?? 0) || 0));
-          const dateFmt = formatDateDDMMYYYY(r["Date"]);
-          const heureFmt = formatTimeHHMM(r["Heure"]);
-          return `
-            <tr>
-              <td>${escapeHtml(dateFmt)}</td>
-              <td>${escapeHtml(heureFmt)}</td>
-              <td>${escapeHtml(r["Prénom"] ?? "")}</td>
-              <td>${escapeHtml(r["Classe"] ?? "")}</td>
-              <td>
-                <div class="progress-wrap">
-                  <input type="range" min="0" max="100" value="${pct}" disabled />
-                  <span>${pct}%</span>
-                </div>
-              </td>
-              <td>${escapeHtml(r["Score"] ?? "")}</td>
-            </tr>
-          `;
-        }).join("");
+        renderDashboardRows(rows);
       } catch (e) {
         meta.textContent = "Impossible de charger les données (vérifie le déploiement Apps Script et l'accès « Tout le monde »).";
+      }
+    }
+
+    async function sendAdminAction(action, extra = {}) {
+      const payload = {
+        action,
+        password: PROF_PASSWORD,
+        ...extra
+      };
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    async function deleteRow(idx, sessionIdVal, rowIndexVal) {
+      const row = currentDashboardRows[idx];
+      const label = row ? `${row["Prénom"] || "Élève"} (${row["Classe"] || ""})` : "cette ligne";
+      if (!confirm(`Supprimer la ligne de ${label} ?`)) return;
+
+      const msg = document.getElementById("dashboardActionMsg");
+      msg.style.color = "var(--muted)";
+      msg.textContent = "Suppression en cours...";
+
+      try {
+        await sendAdminAction("delete_row", {
+          sessionId: sessionIdVal,
+          rowIndex: rowIndexVal,
+          date: row?.["Date"] ?? "",
+          heure: row?.["Heure"] ?? "",
+          prenom: row?.["Prénom"] ?? "",
+          classe: row?.["Classe"] ?? ""
+        });
+        currentDashboardRows.splice(idx, 1);
+        renderDashboardRows(currentDashboardRows);
+        msg.style.color = "var(--ok-text)";
+        msg.textContent = "Ligne supprimée. (Actualisez dans 1–2 s pour vérifier la synchro Sheets.)";
+      } catch (e) {
+        msg.style.color = "var(--ko-text)";
+        msg.textContent = "Erreur lors de la suppression.";
+      }
+    }
+
+    async function resetDashboardTable() {
+      if (!confirm("Réinitialiser tout le tableau ? Toutes les lignes (hors en-têtes) seront supprimées.")) return;
+
+      const btn = document.getElementById("resetTableBtn");
+      const msg = document.getElementById("dashboardActionMsg");
+      btn.disabled = true;
+      msg.style.color = "var(--muted)";
+      msg.textContent = "Réinitialisation en cours...";
+
+      try {
+        await sendAdminAction("reset_table");
+        renderDashboardRows([]);
+        msg.style.color = "var(--ok-text)";
+        msg.textContent = "Tableau réinitialisé.";
+      } catch (e) {
+        msg.style.color = "var(--ko-text)";
+        msg.textContent = "Erreur lors de la réinitialisation.";
+      } finally {
+        btn.disabled = false;
       }
     }
 
